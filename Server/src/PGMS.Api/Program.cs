@@ -40,6 +40,7 @@ builder.Services.AddCors(options =>
         policy.WithOrigins(
                 "http://localhost:5173",
                 "http://localhost:3000",
+                "https://orange-beach-0ab4f6f0f.2.azurestaticapps.net",
                 "https://pg-management.azurewebsites.net" // 👈 your frontend Azure URL (change if different)
             )
             .AllowAnyMethod()
