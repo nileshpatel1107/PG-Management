@@ -9,59 +9,71 @@ variables:
 
 stages:
 
-# ===============================
+# =====================================================
 # BUILD STAGE
-# ===============================
+# =====================================================
 - stage: Build
   displayName: Build Stage
   jobs:
   - job: BuildJob
+    displayName: Build Frontend & Backend
     steps:
 
     - checkout: self
 
-    # Install Node (for Vite frontend)
+    # --------------------------
+    # Install Node (Frontend)
+    # --------------------------
     - task: NodeTool@0
       inputs:
         versionSpec: '20.x'
+      displayName: Install Node.js
 
-    # Build Frontend
+    # --------------------------
+    # Build Frontend (Vite)
+    # --------------------------
     - script: |
         cd Client
         npm install
         npm run build
       displayName: Build Frontend
 
-    # Publish Backend
+    # --------------------------
+    # Publish Backend (.NET API)
+    # --------------------------
     - task: DotNetCoreCLI@2
       displayName: Publish Backend
       inputs:
         command: 'publish'
         publishWebProjects: false
-        projects: 'Server/*.csproj'
+        projects: '**/PGMS.Api.csproj'
         arguments: '--configuration $(buildConfiguration) --output $(Build.ArtifactStagingDirectory)/backend'
         zipAfterPublish: true
 
-    # Publish artifacts
+    # --------------------------
+    # Publish Backend Artifact
+    # --------------------------
     - publish: $(Build.ArtifactStagingDirectory)/backend
       artifact: backend
 
 
-# ===============================
-# DEPLOY BACKEND
-# ===============================
+# =====================================================
+# DEPLOY BACKEND STAGE
+# =====================================================
 - stage: Deploy_Backend
   displayName: Deploy Backend
   dependsOn: Build
   jobs:
   - job: DeployAPI
+    displayName: Deploy API to Azure
     steps:
 
     - download: current
       artifact: backend
 
     - task: AzureWebApp@1
+      displayName: Deploy to Azure App Service
       inputs:
-        azureSubscription: 'azure-devops-conn'
-        appName: 'pg-management-api'
+        azureSubscription: 'azure-devops-conn'   # Your service connection name
+        appName: 'pg-management-api'            # Your Azure App Service name
         package: '$(Pipeline.Workspace)/backend/*.zip'
