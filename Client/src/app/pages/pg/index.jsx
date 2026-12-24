@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import { SearchableTable } from "components/shared/table/SearchableTable";
 // Import Dependencies
 import { useMemo, useState, useCallback, useEffect } from "react";
@@ -88,9 +89,14 @@ export default function PGPage() {
         cell: (info) => info.getValue(),
       },
       {
-        accessorKey: "ownerId",
-        header: "Owner ID",
-        cell: (info) => info.getValue(),
+        id: "rooms",
+        header: "Rooms",
+        cell: ({ row: { original: pg } }) => (
+          <Link to={`/rooms?property=${pg.id}`} aria-label={`Rooms at ${pg.name}`}
+            className="font-medium text-primary-600 hover:underline dark:text-primary-400">
+            View rooms
+          </Link>
+        ),
       },
       {
         accessorKey: "createdAt",

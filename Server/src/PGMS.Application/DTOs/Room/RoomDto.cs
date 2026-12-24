@@ -15,6 +15,7 @@ public class RoomDto
     public List<string> Images { get; set; } = new List<string>();
     public int OccupiedBeds { get; set; }
     public int[]? OccupiedBedNumbers { get; set; } = Array.Empty<int>();
+    public int[]? AssignedNumbersOutsideCapacity { get; set; }
     public DateTime CreatedAt { get; set; }
 }
 

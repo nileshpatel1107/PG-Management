@@ -1,7 +1,9 @@
+import { useSearchParams } from "react-router";
+import { roomStatus } from "./availability";
 import UserFormModal from "../users/UserFormModal";
 import { EmptyState } from "components/shared/EmptyState";
 // Import Dependencies
-import { useState, useCallback, useEffect, useMemo } from "react";
+import { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import { 
   PlusIcon, 
   MagnifyingGlassIcon, 
@@ -33,7 +35,10 @@ export default function RoomsPage() {
   const [assignment, setAssignment] = useState(null);
   const [rooms, setRooms] = useState([]);
   const [pgs, setPGs] = useState([]);
-  const [selectedPGId, setSelectedPGId] = useState(null);
+  const [params, setParams] = useSearchParams();
+  const propertyId = params.get("property");
+  const selectedPGId = pgs.find((pg) => pg.id === propertyId)?.id ?? pgs[0]?.id;
+  const latest = useRef(0);
   const [loading, setLoading] = useState(false);
   const [loadingPGs, setLoadingPGs] = useState(true);
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -50,32 +55,33 @@ export default function RoomsPage() {
       const response = await pgApi.getAll();
       const pgsData = response.data || response;
       setPGs(Array.isArray(pgsData) ? pgsData : []);
-      if (pgsData.length > 0 && !selectedPGId) {
-        setSelectedPGId(pgsData[0].id);
-      }
     } catch (error) {
       console.error("Failed to fetch PGs:", error);
       setPGs([]);
     } finally {
       setLoadingPGs(false);
     }
-  }, [selectedPGId]);
+  }, []);
 
   const fetchRooms = useCallback(async () => {
+    const request = ++latest.current;
     if (!selectedPGId) {
+      setRooms([]);
       setLoading(false);
       return;
     }
     try {
       setLoading(true);
       const response = await roomApi.getByPgId(selectedPGId);
+      if (request !== latest.current) return;
       const roomsData = response.data || response;
       setRooms(Array.isArray(roomsData) ? roomsData : []);
     } catch (error) {
+      if (request !== latest.current) return;
       console.error("Failed to fetch rooms:", error);
       setRooms([]);
     } finally {
-      setLoading(false);
+      if (request === latest.current) setLoading(false);
     }
   }, [selectedPGId]);
 
@@ -84,6 +90,10 @@ export default function RoomsPage() {
   }, [fetchPGs]);
 
   useEffect(() => {
+    setSearchQuery("");
+    setFilterStatus("all");
+    setFilterRoomType("all");
+    setRooms([]);
     fetchRooms();
   }, [fetchRooms]);
 
@@ -127,10 +137,7 @@ export default function RoomsPage() {
         (room.roomType && room.roomType.toLowerCase().includes(searchQuery.toLowerCase()));
 
       // Status filter
-      const matchesStatus = 
-        filterStatus === "all" ||
-        (filterStatus === "available" && room.isAvailable !== false && room.occupiedBeds < room.capacity) ||
-        (filterStatus === "full" && room.occupiedBeds >= room.capacity);
+      const matchesStatus = filterStatus === "all" || roomStatus(room) === filterStatus;
 
       // Room type filter
       const matchesRoomType = 
@@ -150,8 +157,8 @@ export default function RoomsPage() {
   // Statistics
   const stats = useMemo(() => {
     const total = rooms.length;
-    const available = rooms.filter(r => r.isAvailable !== false && r.occupiedBeds < r.capacity).length;
-    const full = rooms.filter(r => r.occupiedBeds >= r.capacity).length;
+    const available = rooms.filter(r => roomStatus(r) === "Available").length;
+    const full = rooms.filter(r => roomStatus(r) === "Full").length;
     const totalCapacity = rooms.reduce((sum, r) => sum + r.capacity, 0);
     const totalOccupied = rooms.reduce((sum, r) => sum + r.occupiedBeds, 0);
     
@@ -196,13 +203,13 @@ export default function RoomsPage() {
                 </Box>
               </Card>
               <Card className="p-4">
-                <Box className="text-sm text-gray-600 dark:text-dark-300">Available</Box>
+                <Box className="text-sm text-gray-600 dark:text-dark-300">Available rooms</Box>
                 <Box className="mt-1 text-2xl font-semibold text-success-600 dark:text-success-400">
                   {stats.available}
                 </Box>
               </Card>
               <Card className="p-4">
-                <Box className="text-sm text-gray-600 dark:text-dark-300">Full</Box>
+                <Box className="text-sm text-gray-600 dark:text-dark-300">Full rooms</Box>
                 <Box className="mt-1 text-2xl font-semibold text-error-600 dark:text-error-400">
                   {stats.full}
                 </Box>
@@ -214,7 +221,7 @@ export default function RoomsPage() {
                 </Box>
               </Card>
               <Card className="p-4">
-                <Box className="text-sm text-gray-600 dark:text-dark-300">Occupied</Box>
+                <Box className="text-sm text-gray-600 dark:text-dark-300">Occupied beds</Box>
                 <Box className="mt-1 text-2xl font-semibold text-primary-600 dark:text-primary-400">
                   {stats.totalOccupied}
                 </Box>
@@ -232,7 +239,7 @@ export default function RoomsPage() {
                     label="Property"
                     data={pgOptions}
                     value={selectedPGId}
-                    onChange={(e) => setSelectedPGId(e.target.value)}
+                    onChange={(e) => setParams({ property: e.target.value })}
                   />
                 </div>
 
@@ -254,8 +261,7 @@ export default function RoomsPage() {
                       label="Status"
                       data={[
                         { value: "all", label: "All statuses" },
-                        { value: "available", label: "Available" },
-                        { value: "full", label: "Full" },
+                        ...["Available", "Full", "Check beds", "Unavailable"].map((value) => ({ value, label: value })),
                       ]}
                       value={filterStatus}
                       onChange={(e) => setFilterStatus(e.target.value)}

@@ -134,13 +134,15 @@ public class RoomService : IRoomService
         if (request.Description != null)
             room.Description = request.Description;
 
-        if (request.FloorNumber.HasValue)
+        if (request.ClearFloor) room.FloorNumber = null;
+        else if (request.FloorNumber.HasValue)
             room.FloorNumber = request.FloorNumber.Value;
 
         if (!string.IsNullOrEmpty(request.RoomType))
             room.RoomType = request.RoomType;
 
-        if (request.Price.HasValue)
+        if (request.ClearPrice) room.Price = null;
+        else if (request.Price.HasValue)
             room.Price = request.Price.Value;
 
         if (request.Amenities != null)

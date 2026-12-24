@@ -11,7 +11,7 @@ internal static class RoomBeds
     private static int Parse(string? label) =>
         int.TryParse(label?.Trim().TrimStart('B', 'b'), out var number) ? number : 0;
 
-    public static async Task PopulateAsync(IUnitOfWork db, IEnumerable<RoomDto> rooms)
+    public static async Task PopulateAsync(IUnitOfWork db, IEnumerable<RoomDto> rooms, Guid? movingTenantId = null)
     {
         var list = rooms.ToList();
         if (list.Count == 0) return;
@@ -21,7 +21,7 @@ internal static class RoomBeds
         var tenants = (await db.Tenants.FindAsync(t => pgs.Contains(t.PGId) && !t.IsDeleted &&
             (t.ExitDate == null || t.ExitDate > DateTime.UtcNow))).ToList();
         var linked = tenants.Where(t => t.BedId.HasValue).Select(t => t.BedId).ToHashSet();
-        var assignments = tenants.Where(t => !t.BedId.HasValue)
+        var assignments = tenants.Where(t => !t.BedId.HasValue && t.Id != movingTenantId)
             .ToLookup(t => (t.PGId, t.RoomNumber?.Trim().ToUpperInvariant()));
 
         foreach (var room in list)
@@ -31,20 +31,22 @@ internal static class RoomBeds
                 .Concat(assignments[(room.PGId, room.RoomNumber.ToUpperInvariant())].Select(t => Parse(t.BedNumber)))
                 .ToArray();
             room.OccupiedBeds = Math.Max(room.OccupiedBeds, slots.Length);
-            room.OccupiedBedNumbers = slots.Length == room.OccupiedBeds &&
-                slots.All(n => n >= 1 && n <= room.Capacity) && slots.Distinct().Count() == slots.Length
-                ? slots.OrderBy(n => n).ToArray() : null;
+            var complete = slots.Length == room.OccupiedBeds && slots.All(n => n > 0) &&
+                slots.Distinct().Count() == slots.Length;
+            var outside = slots.Where(n => n > room.Capacity).ToArray();
+            room.AssignedNumbersOutsideCapacity = complete && outside.Length > 0 ? outside : null;
+            room.OccupiedBedNumbers = complete && outside.Length == 0 ? slots.Order().ToArray() : null;
         }
     }
 
-    public static async Task ValidateAssignmentAsync(IUnitOfWork db, Guid pgId, string? roomNumber, string? label)
+    public static async Task ValidateAssignmentAsync(IUnitOfWork db, Guid pgId, string? roomNumber, string? label, Guid? movingTenantId = null)
     {
         if (string.IsNullOrWhiteSpace(roomNumber) && string.IsNullOrWhiteSpace(label)) return;
         var room = (await db.Rooms.FindAsync(r => r.PGId == pgId && r.RoomNumber == roomNumber && !r.IsDeleted)).SingleOrDefault();
         if (room == null || !room.IsAvailable) throw new InvalidOperationException("Choose an available room.");
         var dto = new RoomDto { Id = room.Id, PGId = pgId, RoomNumber = room.RoomNumber,
             Capacity = room.Capacity, OccupiedBeds = room.OccupiedBeds };
-        await PopulateAsync(db, new[] { dto });
+        await PopulateAsync(db, new[] { dto }, movingTenantId);
         var number = Parse(label);
         if (number < 1 || number > room.Capacity || dto.OccupiedBedNumbers == null ||
             dto.OccupiedBedNumbers.Contains(number))

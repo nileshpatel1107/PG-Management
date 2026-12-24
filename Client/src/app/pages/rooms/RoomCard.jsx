@@ -1,3 +1,4 @@
+import { roomStatus } from "./availability";
 import { BedMap } from "./BedMap";
 // Import Dependencies
 import { PencilIcon, TrashIcon } from "@heroicons/react/24/outline";
@@ -9,8 +10,8 @@ import { Card, Badge, Tag, Button, Box } from "components/ui";
 // ----------------------------------------------------------------------
 
 export function RoomCard({ room, onAssign, onEdit, onDelete, canEdit, canDelete }) {
-  const free = Math.max(0, room.capacity - room.occupiedBeds);
-  const available = room.isAvailable !== false && free > 0;
+  const status = roomStatus(room);
+  const available = status === "Available";
   return (
     <Card className="group min-w-0 overflow-hidden motion-safe:transition-shadow hover:shadow-lg">
       {room.images?.[0] && (
@@ -26,8 +27,8 @@ export function RoomCard({ room, onAssign, onEdit, onDelete, canEdit, canDelete 
               {[room.roomType, room.floorNumber != null && `Floor ${room.floorNumber}`].filter(Boolean).join(" / ")}
             </p>
           </div>
-          <Badge color={available ? "success" : "neutral"}>
-            {room.isAvailable === false ? "Unavailable" : free ? "Available" : "Full"}
+          <Badge color={available ? "success" : status === "Check beds" ? "warning" : "neutral"}>
+            {status}
           </Badge>
         </div>
         {room.price != null && (
@@ -42,11 +43,16 @@ export function RoomCard({ room, onAssign, onEdit, onDelete, canEdit, canDelete 
           </p>
         )}
 
-        <BedMap
+        {room.assignedNumbersOutsideCapacity?.length ? (
+          <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">
+            {room.assignedNumbersOutsideCapacity.map((n) => "B" + n).join(", ")} exceeds
+            the room capacity of {room.capacity}. Reassign the student in Users or correct the bed count.
+          </p>
+        ) : <BedMap
           capacity={room.capacity}
           onSelect={available && onAssign ? (bed) => onAssign({ room, bed }) : undefined}
           occupied={room.occupiedBedNumbers ?? (room.occupiedBeds ? null : [])}
-        />
+        />}
         {room.occupiedBeds > 0 && !room.occupiedBedNumbers && (
           <p className="text-xs">{room.occupiedBeds} of {room.capacity} beds occupied</p>
         )}

@@ -194,9 +194,12 @@ export default function UserFormModal({
         const response = await roomApi.getByPgId(pgId);
         const data = response?.data || response;
         setRooms(Array.isArray(data) ? data.map((room) => {
-          if (room.roomNumber !== user?.roomNumber || !room.occupiedBedNumbers) return room;
+          if (room.roomNumber !== user?.roomNumber) return room;
           const own = Number(user.bedNumber?.replace(/^B/i, ""));
-          const otherBeds = room.occupiedBedNumbers.filter((n) => n !== own);
+          // A single out-of-range assignment can be corrected without guessing any other bed.
+          const canCorrect = room.occupiedBeds === 1 && room.assignedNumbersOutsideCapacity?.includes(own);
+          if (!room.occupiedBedNumbers && !canCorrect) return room;
+          const otherBeds = (room.occupiedBedNumbers ?? []).filter((n) => n !== own);
           return { ...room, occupiedBedNumbers: otherBeds, occupiedBeds: otherBeds.length };
         }) : []);
       } catch (error) {
@@ -475,12 +478,17 @@ export default function UserFormModal({
                           />
                           <Input label="Monthly rent (INR)" type="number" min="0" step="0.01" placeholder="Amount" {...register("monthlyRent")} disabled={loading} />
                         </div>
+                        {selectedRoom?.assignedNumbersOutsideCapacity?.length > 0 && sameBed && (
+                          <p className="text-sm text-amber-700 dark:text-amber-300">
+                            Bed {bedNumber} is outside this room. Select a valid bed to correct the assignment.
+                          </p>
+                        )}
                         {selectedRoom && (
                           <BedMap
                             key={selectedRoom.id}
                             capacity={selectedRoom.capacity}
                             occupied={selectedRoom.occupiedBedNumbers ?? (selectedRoom.occupiedBeds ? null : [])}
-                            selected={needsBed ? "" : bedNumber}
+                            selected={needsBed || (selectedRoom.assignedNumbersOutsideCapacity && sameBed) ? "" : bedNumber}
                             onSelect={(name) => setValue("bedNumber", name)}
                             disabled={loading}
                           />

@@ -381,27 +381,27 @@ function DashboardHome() {
 
             <Card className="p-5 xl:col-span-2">
               <h3 className="font-medium text-gray-800 dark:text-dark-100">Properties</h3>
-              <p className="text-xs text-gray-500 dark:text-dark-300">Latest property portfolio</p>
+              <p className="text-xs text-gray-500 dark:text-dark-300">Select a property to view its rooms</p>
               <div className="mt-4 divide-y divide-gray-150 dark:divide-dark-500">
                 {pgs.slice(0, 5).map((pg) => {
                   const pgRooms = rooms.filter((room) => room.pgId === pg.id);
                   const capacity = pgRooms.reduce((sum, room) => sum + Number(room.capacity || 0), 0);
                   const occupied = pgRooms.reduce((sum, room) => sum + Number(room.occupiedBeds || 0), 0);
                   return (
-                    <div key={pg.id} className="flex items-center justify-between gap-4 py-3">
+                    <Link key={pg.id} to={`/rooms?property=${pg.id}`} className="flex items-center justify-between gap-4 rounded-lg p-3 hover:bg-gray-100 dark:hover:bg-dark-600">
                       <div className="min-w-0">
                         <p className="truncate font-medium text-gray-800 dark:text-dark-100">{pg.name}</p>
                         <p className="truncate text-xs text-gray-500 dark:text-dark-300">{pg.address}</p>
                       </div>
                       <div className="shrink-0 text-right">
                         <p className="text-sm font-medium text-gray-800 dark:text-dark-100">
-                          {pgRooms.length} rooms
+                          {pgRooms.length} {pgRooms.length === 1 ? "room" : "rooms"}
                         </p>
                         <p className="text-xs text-gray-500 dark:text-dark-300">
                           {occupied}/{capacity} beds
                         </p>
                       </div>
-                    </div>
+                    </Link>
                   );
                 })}
                 {!pgs.length && (

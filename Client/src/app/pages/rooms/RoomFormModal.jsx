@@ -104,12 +104,13 @@ export default function RoomFormModal({
         floorNumber: data.floorNumber ?? null,
         roomType: data.roomType || "Standard",
         price: data.price ?? null,
-        description: data.description && data.description.trim() !== "" ? data.description.trim() : null,
+        description: data.description?.trim() || "",
+        clearPrice: isEdit && data.price == null,
+        clearFloor: isEdit && data.floorNumber == null,
         amenities: null, // Can be added later
         images: null, // Can be added later
       };
 
-      console.log("Sending room data:", roomData);
 
       if (isEdit) {
         await roomApi.update(room.id, roomData);

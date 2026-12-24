@@ -269,7 +269,7 @@ public class UserService : IUserService
             {
                 if (tenant.BedId.HasValue)
                     throw new InvalidOperationException("This assignment is linked to a physical bed and cannot be moved here.");
-                await RoomBeds.ValidateAssignmentAsync(_unitOfWork, tenant.PGId, details.RoomNumber, details.BedNumber);
+                await RoomBeds.ValidateAssignmentAsync(_unitOfWork, tenant.PGId, details.RoomNumber, details.BedNumber, tenant.Id);
             }
             if (details.MonthlyRent < 0) throw new InvalidOperationException("Rent cannot be negative.");
             user.FullName = details.FullName;
