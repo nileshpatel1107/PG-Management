@@ -1,3 +1,4 @@
+import UserFormModal from "../users/UserFormModal";
 import { EmptyState } from "components/shared/EmptyState";
 // Import Dependencies
 import { useState, useCallback, useEffect, useMemo } from "react";
@@ -29,6 +30,7 @@ import { RoomCard } from "./RoomCard";
 
 export default function RoomsPage() {
   const { user: currentUser } = useAuthContext();
+  const [assignment, setAssignment] = useState(null);
   const [rooms, setRooms] = useState([]);
   const [pgs, setPGs] = useState([]);
   const [selectedPGId, setSelectedPGId] = useState(null);
@@ -173,7 +175,7 @@ export default function RoomsPage() {
                 Rooms and beds
               </h2>
               <p className="mt-1 text-sm text-gray-600 dark:text-dark-300">
-                Set up beds here. Assign a bed when adding a student in Users.
+                {currentUser?.role === "PGAdmin" ? "Choose a free bed to add a student." : "Review occupancy and available beds by property."}
               </p>
             </div>
             {canCreate && (
@@ -343,6 +345,7 @@ export default function RoomsPage() {
                 <RoomCard
                   key={room.id}
                   room={room}
+                  onAssign={currentUser?.role === "PGAdmin" && currentUser.pgId === room.pgId ? setAssignment : undefined}
                   onEdit={handleEdit}
                   onDelete={setDeleteRoom}
                   canEdit={canEdit}
@@ -355,6 +358,18 @@ export default function RoomsPage() {
       </div>
 
       {/* Modals */}
+      {assignment && (
+        <UserFormModal
+          isOpen
+          assignment={assignment}
+          onClose={() => setAssignment(null)}
+          onSubmit={() => {
+            setAssignment(null);
+            fetchRooms();
+          }}
+        />
+      )}
+
       {isFormOpen && (
         <RoomFormModal
           isOpen={isFormOpen}

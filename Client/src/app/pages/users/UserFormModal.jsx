@@ -1,3 +1,4 @@
+import { BedMap } from "../rooms/BedMap";
 // Import Dependencies
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
@@ -44,6 +45,7 @@ export default function UserFormModal({
   onClose,
   onSubmit,
   user,
+  assignment,
 }) {
   const { user: currentUser } = useAuthContext();
   const [loading, setLoading] = useState(false);
@@ -193,16 +195,16 @@ export default function UserFormModal({
     defaultValues: {
       email: user?.email || "",
       password: "",
-      roleValue: user?.roleValue || user?.role || "",
+      roleValue: assignment ? 4 : user?.roleValue || user?.role || "",
       isActive: user?.isActive ?? true,
       pgId: user?.pgId || "",
       fullName: "",
       phone: "",
       dateOfBirth: "",
       address: "",
-      monthlyRent: "",
-      roomNumber: "",
-      bedNumber: "",
+      monthlyRent: assignment?.room.price ?? "",
+      roomNumber: assignment?.room.roomNumber ?? "",
+      bedNumber: assignment?.bed ?? "",
       joinDate: "",
       documentType: "",
       documentNumber: "",
@@ -219,6 +221,14 @@ export default function UserFormModal({
   });
 
   const selectedRole = watch("roleValue");
+  const roomNumber = watch("roomNumber");
+  const selectedRoom = rooms.find((room) => room.roomNumber === roomNumber);
+  const bedNumber = watch("bedNumber");
+  const needsBed = !isEdit && Number(selectedRole) === 4 && !!roomNumber &&
+    (!bedNumber || !selectedRoom || selectedRoom.isAvailable === false ||
+      Number(bedNumber.slice(1)) > selectedRoom.capacity ||
+      (selectedRoom.occupiedBeds > 0 && (!selectedRoom.occupiedBedNumbers ||
+        selectedRoom.occupiedBedNumbers.includes(Number(bedNumber.slice(1))))));
 
   useEffect(() => {
     const fetchRooms = async () => {
@@ -288,6 +298,7 @@ export default function UserFormModal({
         userData.pgId = data.pgId;
       }
 
+      if (needsBed) throw new Error("Choose an available bed.");
       if (roleValue === 4) {
         Object.assign(userData, {
           fullName: data.fullName?.trim() || null,
@@ -315,7 +326,7 @@ export default function UserFormModal({
         userData.password = data.password;
       }
 
-      console.log("Sending user data:", userData);
+
 
       if (isEdit) {
         await userApi.update(user.id, userData);
@@ -395,7 +406,7 @@ export default function UserFormModal({
                 as="h3"
                 className="text-lg font-semibold text-gray-800 dark:text-dark-100"
               >
-                {isEdit ? "Edit User" : "Create User"}
+                {assignment ? "Add student" : isEdit ? "Edit User" : "Create User"}
               </DialogTitle>
               <Button
                 variant="flat"
@@ -417,6 +428,11 @@ export default function UserFormModal({
                 onSubmit={handleSubmit(handleFormSubmit)}
                 className="mt-6 space-y-4"
               >
+                {assignment && roomNumber && (
+                  <p role="status" className="rounded-lg bg-primary-50 p-3 font-medium text-primary-700 dark:bg-primary-500/15 dark:text-primary-300">
+                    Room {roomNumber} / {loadingRooms ? "Checking beds..." : needsBed ? "Choose an available bed below" : `Bed ${bedNumber}`}
+                  </p>
+                )}
                 <Input
                   label="Email"
                   type="email"
@@ -444,7 +460,7 @@ export default function UserFormModal({
                   onChange={(event) => setValue("roleValue", Number(event.target.value))}
                   error={errors?.roleValue?.message}
                   disabled={
-                    (isEdit && currentUser?.role !== "SuperAdmin") || loading || loadingRoles
+                    !!assignment || (isEdit && currentUser?.role !== "SuperAdmin") || loading || loadingRoles
                   }
                 />
 
@@ -477,24 +493,42 @@ export default function UserFormModal({
                       </div>
                     </div>
 
-                    <div>
-                      <h4 className="font-medium text-gray-800 dark:text-dark-100">Room and Rent</h4>
-                    </div>
-                    <div className="grid gap-4 md:grid-cols-3">
-                      <Select
-                        label="Room"
-                        data={[
-                          { value: "", label: loadingRooms ? "Loading rooms..." : "Select Room", disabled: true },
-                          ...rooms.map((room) => ({ value: room.roomNumber, label: `Room ${room.roomNumber}` })),
-                        ]}
-                        value={watch("roomNumber") ?? ""}
-                        onChange={(event) => setValue("roomNumber", event.target.value)}
-                        disabled={loading || loadingRooms}
-                      />
-                      <Input label="Bed Number" placeholder="e.g. B1" {...register("bedNumber")} disabled={loading} />
-                      <Input label="Monthly Rent" type="number" placeholder="Amount" {...register("monthlyRent")} disabled={loading} />
-                    </div>
-
+                    {!isEdit && (
+                      <div className="space-y-3">
+                        <h4 className="font-medium text-gray-800 dark:text-dark-100">Room and bed</h4>
+                        <div className="grid gap-3 sm:grid-cols-2">
+                          <Select
+                            label="Room"
+                            data={[
+                              { value: "", label: loadingRooms ? "Loading rooms..." : "No room assigned" },
+                              ...rooms.map((room) => {
+                                const free = room.capacity - room.occupiedBeds;
+                                const unknown = room.occupiedBeds > 0 && !room.occupiedBedNumbers;
+                                const status = room.isAvailable === false ? "Unavailable" : free <= 0 ? "Full" : unknown ? "Check assignments" : `${free} free`;
+                                return { value: room.roomNumber, label: `Room ${room.roomNumber} - ${status}`, disabled: free <= 0 || unknown || room.isAvailable === false };
+                              }),
+                            ]}
+                            value={roomNumber ?? ""}
+                            onChange={(event) => {
+                              setValue("roomNumber", event.target.value);
+                              setValue("bedNumber", "");
+                            }}
+                            disabled={loading || loadingRooms}
+                          />
+                          <Input label="Monthly rent (INR)" type="number" placeholder="Amount" {...register("monthlyRent")} disabled={loading} />
+                        </div>
+                        {selectedRoom && (
+                          <BedMap
+                            key={selectedRoom.id}
+                            capacity={selectedRoom.capacity}
+                            occupied={selectedRoom.occupiedBedNumbers ?? (selectedRoom.occupiedBeds ? null : [])}
+                            selected={needsBed ? "" : bedNumber}
+                            onSelect={(name) => setValue("bedNumber", name)}
+                            disabled={loading}
+                          />
+                        )}
+                      </div>
+                    )}
                     <div>
                       <h4 className="font-medium text-gray-800 dark:text-dark-100">Identity Document</h4>
                     </div>
@@ -543,7 +577,7 @@ export default function UserFormModal({
                     ref={focusRef}
                     type="submit"
                     color="primary"
-                    disabled={loading || loadingRoles || roleOptions.length === 0}
+                    disabled={loading || loadingRoles || roleOptions.length === 0 || needsBed}
                     className="min-w-[7rem] space-x-2"
                   >
                     {loading && (

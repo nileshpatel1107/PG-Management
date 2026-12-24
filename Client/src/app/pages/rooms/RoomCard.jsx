@@ -8,7 +8,7 @@ import { Card, Badge, Tag, Button, Box } from "components/ui";
 
 // ----------------------------------------------------------------------
 
-export function RoomCard({ room, onEdit, onDelete, canEdit, canDelete }) {
+export function RoomCard({ room, onAssign, onEdit, onDelete, canEdit, canDelete }) {
   const free = Math.max(0, room.capacity - room.occupiedBeds);
   const available = room.isAvailable !== false && free > 0;
   return (
@@ -44,6 +44,7 @@ export function RoomCard({ room, onEdit, onDelete, canEdit, canDelete }) {
 
         <BedMap
           capacity={room.capacity}
+          onSelect={available && onAssign ? (bed) => onAssign({ room, bed }) : undefined}
           occupied={room.occupiedBedNumbers ?? (room.occupiedBeds ? null : [])}
         />
         {room.occupiedBeds > 0 && !room.occupiedBedNumbers && (
@@ -105,6 +106,7 @@ export function RoomCard({ room, onEdit, onDelete, canEdit, canDelete }) {
 
 RoomCard.propTypes = {
   room: PropTypes.object.isRequired,
+  onAssign: PropTypes.func,
   onEdit: PropTypes.func,
   onDelete: PropTypes.func,
   canEdit: PropTypes.bool,
