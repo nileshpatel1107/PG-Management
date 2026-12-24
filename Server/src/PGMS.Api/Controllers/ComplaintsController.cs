@@ -5,6 +5,8 @@ using PGMS.Application.DTOs.Complaint;
 using PGMS.Application.Services;
 using PGMS.Domain.Interfaces;
 using System.Security.Claims;
+using PGMS.Domain.Enums;
+using PGMS.Domain.Entities;
 
 namespace PGMS.Api.Controllers;
 
@@ -78,6 +80,56 @@ public class ComplaintsController : ControllerBase
                 Data = null
             });
         }
+    }
+
+    private async Task<Complaint?> OwnComplaint(Guid id)
+    {
+        if (!Guid.TryParse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var userId)) return null;
+        var complaint = await _unitOfWork.Complaints.GetByIdAsync(id);
+        if (complaint == null) return null;
+        return await _unitOfWork.Tenants.ExistsAsync(t => t.Id == complaint.TenantId && t.UserId == userId)
+            ? complaint : null;
+    }
+
+    [HttpPut("{id:guid}")]
+    [Authorize(Roles = "Tenant")]
+    public async Task<IActionResult> Edit(Guid id, CreateComplaintRequest request)
+    {
+        var complaint = await OwnComplaint(id);
+        if (complaint == null) return NotFound();
+        if (complaint.Status != ComplaintStatus.Pending)
+            return Conflict(new { message = "Only pending complaints can be edited." });
+        complaint.Title = request.Title.Trim();
+        complaint.Description = request.Description.Trim();
+        await _unitOfWork.SaveChangesAsync();
+        return NoContent();
+    }
+
+    [HttpDelete("{id:guid}")]
+    [Authorize(Roles = "Tenant")]
+    public async Task<IActionResult> Withdraw(Guid id)
+    {
+        var complaint = await OwnComplaint(id);
+        if (complaint == null) return NotFound();
+        if (complaint.Status != ComplaintStatus.Pending)
+            return Conflict(new { message = "Only pending complaints can be withdrawn." });
+        complaint.IsDeleted = true;
+        await _unitOfWork.SaveChangesAsync();
+        return NoContent();
+    }
+
+    [HttpPut("{id:guid}/status")]
+    [Authorize(Roles = "PGAdmin")]
+    public async Task<IActionResult> ChangeStatus(Guid id, [FromBody] ComplaintStatus status)
+    {
+        if (!Enum.IsDefined(status)) return BadRequest();
+        if (!Guid.TryParse(User.FindFirst("pgId")?.Value, out var pgId)) return Forbid();
+        var complaint = await _unitOfWork.Complaints.GetByIdAsync(id);
+        if (complaint == null || !await _unitOfWork.Tenants.ExistsAsync(t => t.Id == complaint.TenantId && t.PGId == pgId))
+            return NotFound();
+        complaint.Status = status;
+        await _unitOfWork.SaveChangesAsync();
+        return NoContent();
     }
 
     [HttpGet("my")]

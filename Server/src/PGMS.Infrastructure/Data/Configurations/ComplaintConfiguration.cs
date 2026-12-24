@@ -43,7 +43,7 @@ public class ComplaintConfiguration : IEntityTypeConfiguration<Complaint>
             .HasColumnName("created_at")
             .IsRequired();
 
-        builder.Property(c => c.UpdatedAt)
+        builder.Property(c => c.UpdatedAt).IsConcurrencyToken()
             .HasColumnName("updated_at");
 
         builder.Property(c => c.IsDeleted)

@@ -13,6 +13,7 @@ import { PlusIcon } from "@heroicons/react/24/outline";
 
 // Local Imports
 import { Page } from "components/shared/Page";
+import { ConfirmModal } from "components/shared/ConfirmModal";
 import { Button, Badge } from "components/ui";
 import { complaintApi } from "server/api";
 import { useAuthContext } from "app/contexts/auth/context";
@@ -44,8 +45,15 @@ const STATUS_COLORS = {
 
 export default function ComplaintsPage() {
   const { user: currentUser } = useAuthContext();
+  const role = String(currentUser?.role || currentUser?.Role || "").toLowerCase();
+  const isPGAdmin = role === "pgadmin" || role === "2";
+  const canCreate = role === "tenant" || role === "4";
+
   const [complaints, setComplaints] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [editing, setEditing] = useState(null);
+  const [withdraw, setWithdraw] = useState(null);
+  const [saving, setSaving] = useState(false);
   const [params, setParams] = useSearchParams();
   const isFormOpen = params.get("new") === "1" && ["Tenant", 4].includes(currentUser?.role);
   const setIsFormOpen = (open) => setParams(open ? { new: "1" } : {}, { replace: true });
@@ -78,7 +86,33 @@ export default function ComplaintsPage() {
 
   const handleFormSubmit = async () => {
     await fetchComplaints();
+    setEditing(null);
     setIsFormOpen(false);
+  };
+
+  const saveStatus = useCallback(async (id, status) => {
+    setSaving(true);
+    try {
+      await complaintApi.changeStatus(id, status);
+      await fetchComplaints();
+    } catch (error) {
+      alert(error.message || "Could not update the complaint.");
+    } finally {
+      setSaving(false);
+    }
+  }, [fetchComplaints]);
+
+  const withdrawComplaint = async () => {
+    setSaving(true);
+    try {
+      await complaintApi.delete(withdraw.id);
+      setWithdraw(null);
+      await fetchComplaints();
+    } catch (error) {
+      alert(error.message || "Could not withdraw this complaint.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   const columns = useMemo(
@@ -86,7 +120,7 @@ export default function ComplaintsPage() {
       {
         accessorKey: "title",
         header: "Title",
-        cell: (info) => info.getValue(),
+        cell: (info) => <p className="max-w-xs font-medium whitespace-normal wrap-anywhere">{info.getValue()}</p>,
       },
       {
         accessorKey: "description",
@@ -116,8 +150,30 @@ export default function ComplaintsPage() {
           return date.toLocaleDateString();
         },
       },
+      {
+        id: "actions",
+        header: "Actions",
+        cell: ({ row: { original: item } }) => isPGAdmin ? (
+          <select
+            className="rounded-lg border border-gray-300 bg-white p-2 text-sm dark:border-dark-400 dark:bg-dark-700"
+            aria-label={`Status for ${item.title}`}
+            value={item.status}
+            disabled={saving}
+            onChange={(event) => saveStatus(item.id, event.target.value)}
+          >
+            {["Pending", "InProgress", "Resolved", "Closed"].map((status) =>
+              <option key={status} value={status}>{STATUS_LABELS[status]}</option>
+            )}
+          </select>
+        ) : item.status === "Pending" ? (
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outlined" onClick={() => setEditing(item)}>Edit</Button>
+            <Button variant="flat" color="error" onClick={() => setWithdraw(item)}>Withdraw</Button>
+          </div>
+        ) : <span className="text-xs">Read only</span>,
+      },
     ],
-    []
+    [isPGAdmin, saving, saveStatus]
   );
 
   const table = useReactTable({
@@ -133,10 +189,6 @@ export default function ComplaintsPage() {
       },
     },
   });
-
-  const role = String(currentUser?.role || currentUser?.Role || "").toLowerCase();
-  const isPGAdmin = role === "pgadmin" || role === "2";
-  const canCreate = role === "tenant" || role === "4";
 
   return (
     <Page title="Complaints">
@@ -158,10 +210,15 @@ export default function ComplaintsPage() {
         </div>
       </div>
 
-      {isFormOpen && (
+      {withdraw && (
+        <ConfirmModal show state="pending" confirmLoading={saving} onClose={() => !saving && setWithdraw(null)} onOk={withdrawComplaint}
+          messages={{ pending: { title: "Withdraw complaint?", description: withdraw.title, actionText: "Withdraw" } }} />
+      )}
+      {(isFormOpen || editing) && (
         <ComplaintFormModal
-          isOpen={isFormOpen}
-          onClose={() => setIsFormOpen(false)}
+          isOpen
+          complaint={editing}
+          onClose={() => { setEditing(null); setIsFormOpen(false); }}
           onSubmit={handleFormSubmit}
         />
       )}

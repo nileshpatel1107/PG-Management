@@ -30,14 +30,8 @@ export const complaintApi = {
     return response.data;
   },
 
-  /**
-   * Get complaint by ID
-   * @param {string|number} id - Complaint ID
-   * @returns {Promise<Object>} Complaint data
-   */
-  getById: async (id) => {
-    const response = await http.get(`/complaints/${id}`);
-    return response.data;
+  changeStatus: async (id, status) => {
+    await http.put(`/complaints/${id}/status`, JSON.stringify(status));
   },
 
   /**

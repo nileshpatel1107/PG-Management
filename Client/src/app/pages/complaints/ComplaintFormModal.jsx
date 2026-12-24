@@ -19,8 +19,8 @@ import { complaintApi } from "server/api";
 // ----------------------------------------------------------------------
 
 const schema = Yup.object().shape({
-  title: Yup.string().required("Title is required"),
-  description: Yup.string()
+  title: Yup.string().trim().required("Title is required"),
+  description: Yup.string().trim()
     .required("Description is required")
     .min(10, "Description must be at least 10 characters"),
 });
@@ -29,6 +29,7 @@ export default function ComplaintFormModal({
   isOpen,
   onClose,
   onSubmit,
+  complaint,
 }) {
   const [loading, setLoading] = useState(false);
   const focusRef = useRef(null);
@@ -41,8 +42,8 @@ export default function ComplaintFormModal({
   } = useForm({
     resolver: yupResolver(schema),
     defaultValues: {
-      title: "",
-      description: "",
+      title: complaint?.title ?? "",
+      description: complaint?.description ?? "",
     },
   });
 
@@ -54,7 +55,8 @@ export default function ComplaintFormModal({
         description: data.description,
       };
 
-      await complaintApi.create(complaintData);
+      if (complaint) await complaintApi.update(complaint.id, complaintData);
+      else await complaintApi.create(complaintData);
       onSubmit();
       reset();
     } catch (error) {
@@ -115,7 +117,7 @@ export default function ComplaintFormModal({
                 as="h3"
                 className="text-lg font-semibold text-gray-800 dark:text-dark-100"
               >
-                Raise Complaint
+                {complaint ? "Edit complaint" : "Raise Complaint"}
               </DialogTitle>
               <Button
                 variant="flat"
@@ -178,7 +180,7 @@ export default function ComplaintFormModal({
                   {loading && (
                     <GhostSpinner variant="soft" className="size-4 border-2" />
                   )}
-                  <span>Submit</span>
+                  <span>{complaint ? "Save changes" : "Submit"}</span>
                 </Button>
               </div>
             </form>
