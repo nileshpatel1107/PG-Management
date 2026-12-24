@@ -1,5 +1,5 @@
 // Adapted from the Tailux travel dashboard analytics widget.
-import Chart from "react-apexcharts";
+import { Chart } from "./Chart";
 import PropTypes from "prop-types";
 import { Card } from "components/ui";
 

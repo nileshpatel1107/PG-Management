@@ -2,7 +2,7 @@ import { Occupancy } from "./Occupancy";
 import { EmptyState } from "components/shared/EmptyState";
 import { Welcome } from "./Welcome";
 import { useCallback, useMemo } from "react";
-import Chart from "react-apexcharts";
+import { Chart } from "./Chart";
 import {
   BanknotesIcon,
   BuildingOfficeIcon,

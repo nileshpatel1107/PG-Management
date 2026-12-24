@@ -1,3 +1,4 @@
+import PropTypes from "prop-types";
 import { Loading } from "components/shared/Loading";
 import { Card, Skeleton } from "components/ui";
 
@@ -22,27 +23,42 @@ export function AnalyticsSkeleton() {
         <Card className="p-5 xl:col-span-2">
           <Skeleton className="h-5 w-40 rounded" />
           <Skeleton className="mt-1 h-3 w-32 rounded" />
-          <div className="border-gray-150 dark:border-dark-500 mt-3 flex h-[300px] items-end justify-around gap-3 border-b p-3">
-            {["h-1/3", "h-3/5", "h-1/2", "h-5/6", "h-2/3", "h-2/5"].map(
-              (height) => (
-                <Skeleton
-                  key={height}
-                  className={`w-1/12 rounded-t-lg ${height}`}
-                />
-              ),
-            )}
+          <div className="mt-3">
+            <ChartPlaceholder type="bar" />
           </div>
         </Card>
         <Card className="p-5">
           <Skeleton className="h-5 w-28 rounded" />
           <Skeleton className="mt-1 h-3 w-36 rounded" />
-          <div className="mt-3 grid h-[300px] place-items-center">
-            <Skeleton className="grid aspect-square w-48 max-w-full place-items-center rounded-full">
-              <div className="dark:bg-dark-700 size-3/5 rounded-full bg-white" />
-            </Skeleton>
+          <div className="mt-3">
+            <ChartPlaceholder type="donut" />
           </div>
         </Card>
       </div>
     </Loading>
   );
 }
+
+export function ChartPlaceholder({ type }) {
+  return type === "bar" ? (
+    <div className="border-gray-150 dark:border-dark-500 flex h-[300px] items-end justify-around gap-3 border-b p-3">
+      {["h-1/3", "h-3/5", "h-1/2", "h-5/6", "h-2/3", "h-2/5"].map((height) => (
+        <Skeleton key={height} className={`w-1/12 rounded-t-lg ${height}`} />
+      ))}
+    </div>
+  ) : (
+    <div
+      className={
+        type === "radialBar"
+          ? "grid h-[180px] place-items-center"
+          : "grid h-[300px] place-items-center"
+      }
+    >
+      <Skeleton className="grid aspect-square h-2/3 max-w-full place-items-center rounded-full">
+        <div className="dark:bg-dark-700 size-3/5 rounded-full bg-white" />
+      </Skeleton>
+    </div>
+  );
+}
+
+ChartPlaceholder.propTypes = { type: PropTypes.string.isRequired };
