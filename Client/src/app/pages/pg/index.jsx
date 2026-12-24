@@ -1,4 +1,4 @@
-import { EmptyState } from "components/shared/EmptyState";
+import { SearchableTable } from "components/shared/table/SearchableTable";
 // Import Dependencies
 import { useMemo, useState, useCallback, useEffect } from "react";
 import {
@@ -7,14 +7,12 @@ import {
   getFilteredRowModel,
   getPaginationRowModel,
   getSortedRowModel,
-  flexRender,
 } from "@tanstack/react-table";
 import { PencilIcon, TrashIcon, PlusIcon } from "@heroicons/react/24/outline";
 
 // Local Imports
 import { Page } from "components/shared/Page";
-import { Button, Card, Table, THead, TBody, Tr, Th, Td, Spinner } from "components/ui";
-import { PaginationSection } from "components/shared/table/PaginationSection";
+import { Button } from "components/ui";
 import { pgApi } from "server/api";
 import { useAuthContext } from "app/contexts/auth/context";
 import { ConfirmModal } from "components/shared/ConfirmModal";
@@ -117,7 +115,7 @@ export default function PGPage() {
                 <Button
                   size="sm"
                   variant="outlined"
-                  onClick={() => handleEdit(pg)}
+                  aria-label={`Edit ${pg.name}`} onClick={() => handleEdit(pg)}
                   className="h-8 w-8 p-0"
                 >
                   <PencilIcon className="size-4" />
@@ -128,7 +126,7 @@ export default function PGPage() {
                   size="sm"
                   variant="outlined"
                   color="error"
-                  onClick={() => setDeletePG(pg)}
+                  aria-label={`Delete ${pg.name}`} onClick={() => setDeletePG(pg)}
                   className="h-8 w-8 p-0"
                 >
                   <TrashIcon className="size-4" />
@@ -163,72 +161,18 @@ export default function PGPage() {
       <div className="transition-content w-full px-(--margin-x) pt-5 lg:pt-6">
         <div className="min-w-0 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-xl font-medium tracking-wide text-gray-800 dark:text-dark-50">
-              Paying Guest Properties
+            <h2 className="text-xl font-semibold text-gray-800 dark:text-dark-50">
+              Properties
             </h2>
             {canCreate && (
-              <Button onClick={handleCreate} color="primary">
+              <Button className="gap-2" onClick={handleCreate} color="primary">
                 <PlusIcon className="size-4" />
                 <span>Create PG</span>
               </Button>
             )}
           </div>
 
-          <Card className="overflow-hidden">
-            {loading ? (
-              <div className="flex items-center justify-center py-12">
-                <Spinner />
-              </div>
-            ) : (
-              <>
-                <div className="overflow-x-auto">
-                  <Table hoverable className="w-full">
-                    <THead>
-                      {table.getHeaderGroups().map((headerGroup) => (
-                        <Tr key={headerGroup.id}>
-                          {headerGroup.headers.map((header) => (
-                            <Th key={header.id}>
-                              {header.isPlaceholder
-                                ? null
-                                : flexRender(
-                                    header.column.columnDef.header,
-                                    header.getContext()
-                                  )}
-                            </Th>
-                          ))}
-                        </Tr>
-                      ))}
-                    </THead>
-                    <TBody>
-                      {table.getRowModel().rows.length === 0 ? (
-                        <Tr>
-                          <Td colSpan={columns.length} className="text-center py-8">
-                            <EmptyState>No PGs found</EmptyState>
-                          </Td>
-                        </Tr>
-                      ) : (
-                        table.getRowModel().rows.map((row) => (
-                          <Tr key={row.id}>
-                            {row.getVisibleCells().map((cell) => (
-                              <Td key={cell.id}>
-                                {flexRender(
-                                  cell.column.columnDef.cell,
-                                  cell.getContext()
-                                )}
-                              </Td>
-                            ))}
-                          </Tr>
-                        ))
-                      )}
-                    </TBody>
-                  </Table>
-                </div>
-                <div className="border-t border-gray-200 p-4 dark:border-dark-500">
-                  <PaginationSection table={table} />
-                </div>
-              </>
-            )}
-          </Card>
+          <SearchableTable table={table} loading={loading} label="Search properties" empty="No PGs found" />
         </div>
       </div>
 
