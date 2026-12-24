@@ -126,7 +126,7 @@ export default function PGPage() {
                   size="sm"
                   variant="outlined"
                   color="error"
-                  aria-label={`Delete ${pg.name}`} onClick={() => setDeletePG(pg)}
+                  aria-label={`Archive ${pg.name}`} onClick={() => setDeletePG(pg)}
                   className="h-8 w-8 p-0"
                 >
                   <TrashIcon className="size-4" />
@@ -196,9 +196,9 @@ export default function PGPage() {
           state="pending"
           messages={{
             pending: {
-              title: "Delete PG",
-              description: `Are you sure you want to delete PG ${deletePG.name}? This action cannot be undone.`,
-              actionText: "Delete",
+              title: "Archive PG",
+              description: `Archive PG ${deletePG.name}? Its history will be kept.`,
+              actionText: "Archive",
             },
           }}
         />

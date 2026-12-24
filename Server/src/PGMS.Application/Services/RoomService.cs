@@ -123,7 +123,9 @@ public class RoomService : IRoomService
             {
                 throw new InvalidOperationException("Capacity cannot be less than the number of occupied beds");
             }
+            var wasFull = room.OccupiedBeds >= room.Capacity;
             room.Capacity = request.Capacity.Value;
+            if (wasFull && room.Capacity > room.OccupiedBeds) room.IsAvailable = true;
         }
 
         if (request.IsAvailable.HasValue)
@@ -166,6 +168,8 @@ public class RoomService : IRoomService
         if ((await GetRoomByIdAsync(id)).OccupiedBeds > 0)
             throw new InvalidOperationException("Move the occupants before deleting this room.");
 
+        foreach (var bed in await _unitOfWork.Beds.FindAsync(b => b.RoomId == id))
+            bed.IsDeleted = true;
         room.IsDeleted = true;
         room.UpdatedAt = DateTime.UtcNow;
         await _unitOfWork.SaveChangesAsync();

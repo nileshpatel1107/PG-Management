@@ -94,7 +94,7 @@ export function RoomCard({ room, onAssign, onEdit, onDelete, canEdit, canDelete 
                 className="flex-1"
               >
                 <TrashIcon className="size-4" />
-                <span>Delete</span>
+                <span>Archive</span>
               </Button>
             )}
           </Box>

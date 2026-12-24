@@ -26,19 +26,19 @@ const defaultMessages = {
     iconClassName: "text-warning",
     title: "Are you sure?",
     description:
-      "Are you sure you want to delete this record? Once deleted, it cannot be restored.",
+      "This record will be hidden from active lists.",
     actionText: "Delete",
   },
   success: {
     Icon: AnimatedTick,
     iconClassName: "text-success",
     title: "Record Deleted",
-    description: "You have successfully deleted the record from the database.",
+    description: "The record has been archived.",
     actionText: "Done",
   },
   error: {
     Icon: XCircleIcon,
-    title: "Opps... Something failed.",
+    title: "Could not complete this action",
     description:
       "Ensure internet is on and retry. Contact support if issue remains.",
     actionText: "Retry",
@@ -110,7 +110,7 @@ export function ConfirmModal(props) {
 }
 
 function Confirm({ onOk, state, messages, confirmLoading, onClose, focusRef }) {
-  const mergedMessages = merge(defaultMessages, messages);
+  const mergedMessages = merge({}, defaultMessages, messages);
   const Icon = mergedMessages[state].Icon;
   const spinner = <GhostSpinner variant="soft" className="size-4 border-2" />;
 
@@ -151,6 +151,7 @@ function Confirm({ onOk, state, messages, confirmLoading, onClose, focusRef }) {
             {state === "pending" && (
               <Button
                 ref={focusRef}
+                disabled={confirmLoading}
                 onClick={onOk}
                 color="primary"
                 className="h-9 min-w-[7rem] space-x-2 "
@@ -162,6 +163,7 @@ function Confirm({ onOk, state, messages, confirmLoading, onClose, focusRef }) {
 
             {state === "error" && (
               <Button
+                disabled={confirmLoading}
                 onClick={onOk}
                 color="error"
                 className="h-9 min-w-[7rem] space-x-2 "

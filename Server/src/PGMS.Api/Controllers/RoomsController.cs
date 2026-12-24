@@ -8,7 +8,7 @@ namespace PGMS.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize]
+[Authorize(Roles = "SuperAdmin,PGAdmin,Staff")]
 public class RoomsController : ControllerBase
 {
     private readonly IRoomService _roomService;
@@ -17,6 +17,9 @@ public class RoomsController : ControllerBase
     {
         _roomService = roomService;
     }
+
+    private Guid? AssignedPG => Guid.TryParse(User.FindFirst("pgId")?.Value, out var id) ? id : null;
+    private bool CanAccess(Guid pgId) => User.IsInRole("SuperAdmin") || AssignedPG == pgId;
 
     [HttpPost]
     [Authorize(Roles = "SuperAdmin,PGAdmin,Staff")]
@@ -41,6 +44,7 @@ public class RoomsController : ControllerBase
 
         try
         {
+            if (!CanAccess(request.PGId)) return Forbid();
             var result = await _roomService.CreateRoomAsync(request);
             return Ok(new ApiResponse<RoomDto>
             {
@@ -74,7 +78,10 @@ public class RoomsController : ControllerBase
     {
         try
         {
-            var result = await _roomService.GetAllRoomsAsync();
+            if (!User.IsInRole("SuperAdmin") && AssignedPG == null) return Forbid();
+            var result = User.IsInRole("SuperAdmin")
+                ? await _roomService.GetAllRoomsAsync()
+                : await _roomService.GetRoomsByPGIdAsync(AssignedPG!.Value);
             return Ok(new ApiResponse<IEnumerable<RoomDto>>
             {
                 Success = true,
@@ -99,6 +106,7 @@ public class RoomsController : ControllerBase
         try
         {
             var result = await _roomService.GetRoomByIdAsync(id);
+            if (!CanAccess(result.PGId)) return Forbid();
             return Ok(new ApiResponse<RoomDto>
             {
                 Success = true,
@@ -131,6 +139,7 @@ public class RoomsController : ControllerBase
     {
         try
         {
+            if (!CanAccess(pgId)) return Forbid();
             var result = await _roomService.GetRoomsByPGIdAsync(pgId);
             return Ok(new ApiResponse<IEnumerable<RoomDto>>
             {
@@ -156,6 +165,7 @@ public class RoomsController : ControllerBase
     {
         try
         {
+            if (!CanAccess((await _roomService.GetRoomByIdAsync(id)).PGId)) return Forbid();
             var result = await _roomService.UpdateRoomAsync(id, request);
             return Ok(new ApiResponse<RoomDto>
             {
@@ -190,6 +200,7 @@ public class RoomsController : ControllerBase
     {
         try
         {
+            if (!CanAccess((await _roomService.GetRoomByIdAsync(id)).PGId)) return Forbid();
             var result = await _roomService.DeleteRoomAsync(id);
             return Ok(new ApiResponse<bool?>
             {

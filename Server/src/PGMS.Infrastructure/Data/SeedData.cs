@@ -37,7 +37,7 @@ public static class SeedData
 
         foreach (var seedPG in seedPGs)
         {
-            if (await context.PGs.AnyAsync(pg => pg.Name == seedPG.Name && !pg.IsDeleted))
+            if (await context.PGs.IgnoreQueryFilters().AnyAsync(pg => pg.Name == seedPG.Name))
             {
                 continue;
             }
@@ -84,10 +84,9 @@ public static class SeedData
 
             foreach (var seed in roomSeeds)
             {
-                if (await context.Rooms.AnyAsync(room =>
+                if (await context.Rooms.IgnoreQueryFilters().AnyAsync(room =>
                         room.PGId == pg.Id &&
-                        room.RoomNumber == seed.Item1 &&
-                        !room.IsDeleted))
+                        room.RoomNumber == seed.Item1))
                 {
                     continue;
                 }

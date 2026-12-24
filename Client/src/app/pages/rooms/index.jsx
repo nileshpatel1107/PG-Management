@@ -391,9 +391,9 @@ export default function RoomsPage() {
           state="pending"
           messages={{
             pending: {
-              title: "Delete Room",
-              description: `Are you sure you want to delete room ${deleteRoom.roomNumber}? This action cannot be undone.`,
-              actionText: "Delete",
+              title: "Archive Room",
+              description: `Archive room ${deleteRoom.roomNumber}? Its history will be kept.`,
+              actionText: "Archive",
             },
           }}
         />

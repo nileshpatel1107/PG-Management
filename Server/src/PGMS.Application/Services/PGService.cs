@@ -54,8 +54,9 @@ public class PGService : IPGService
 
         if (userId.HasValue)
         {
-            // Filter by owner ID (for PGAdmin - they only see PGs they own)
-            pgs = await _unitOfWork.PGs.FindAsync(pg => pg.OwnerId == userId.Value && !pg.IsDeleted);
+            var admin = await _unitOfWork.Users.GetByIdAsync(userId.Value);
+            var assignedId = admin?.PGId;
+            pgs = await _unitOfWork.PGs.FindAsync(pg => pg.Id == assignedId && !pg.IsDeleted);
         }
         else
         {
@@ -89,6 +90,11 @@ public class PGService : IPGService
         {
             throw new KeyNotFoundException("PG not found");
         }
+
+        if (await _unitOfWork.Rooms.ExistsAsync(r => r.PGId == id) ||
+            await _unitOfWork.Users.ExistsAsync(u => u.PGId == id) ||
+            await _unitOfWork.Tenants.ExistsAsync(t => t.PGId == id))
+            throw new InvalidOperationException("Move or archive the rooms and users assigned to this property first.");
 
         pg.IsDeleted = true;
         pg.UpdatedAt = DateTime.UtcNow;
