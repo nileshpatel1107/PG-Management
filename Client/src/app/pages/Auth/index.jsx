@@ -7,7 +7,7 @@ import { useEffect } from "react";
 
 // Local Imports
 import Logo from "assets/appLogo.svg?react";
-import { Button, Card, Input, InputErrorMsg } from "components/ui";
+import { Button, Card, Input, InputErrorMsg, GhostSpinner } from "components/ui";
 import { useAuthContext } from "app/contexts/auth/context";
 import { schema } from "./schema";
 import { Page } from "components/shared/Page";
@@ -95,7 +95,8 @@ export default function SignIn() {
                 </InputErrorMsg>
               </div>
 
-              <Button disabled={isLoading} type="submit" className="mt-5 w-full" color="primary">
+              <Button disabled={isLoading} aria-busy={isLoading} type="submit" className="mt-5 w-full gap-2" color="primary">
+                {isLoading && <GhostSpinner variant="soft" className="size-4 border-2" />}
                 {isLoading ? "Signing in..." : "Sign in"}
               </Button>
             </form>

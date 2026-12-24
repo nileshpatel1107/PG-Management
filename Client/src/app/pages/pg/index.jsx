@@ -27,6 +27,7 @@ export default function PGPage() {
   const { data: pgs, loading, failed, reload: fetchPGs } = useList(pgApi.getAll);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingPG, setEditingPG] = useState(null);
+  const [archiving, setArchiving] = useState(false);
   const [deletePG, setDeletePG] = useState(null);
 
   const handleCreate = () => {
@@ -40,7 +41,8 @@ export default function PGPage() {
   };
 
   const handleDelete = async () => {
-    if (!deletePG) return;
+    if (!deletePG || archiving) return;
+    setArchiving(true);
 
     try {
       await pgApi.delete(deletePG.id);
@@ -49,6 +51,8 @@ export default function PGPage() {
     } catch (error) {
       console.error("Failed to delete PG:", error);
       alert(error?.message || "Failed to delete PG");
+    } finally {
+      setArchiving(false);
     }
   };
 
@@ -181,6 +185,7 @@ export default function PGPage() {
           show={!!deletePG}
           onClose={() => setDeletePG(null)}
           onOk={handleDelete}
+          confirmLoading={archiving}
           state="pending"
           messages={{
             pending: {

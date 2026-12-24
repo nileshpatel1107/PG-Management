@@ -57,6 +57,7 @@ export default function ComplaintsPage() {
   const [editing, setEditing] = useState(null);
   const [withdraw, setWithdraw] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [updatingId, setUpdatingId] = useState(null);
   const [params, setParams] = useSearchParams();
   const isFormOpen = params.get("new") === "1" && ["Tenant", 4].includes(currentUser?.role);
   const setIsFormOpen = (open) => setParams(open ? { new: "1" } : {}, { replace: true });
@@ -72,14 +73,14 @@ export default function ComplaintsPage() {
   };
 
   const saveStatus = useCallback(async (id, status) => {
-    setSaving(true);
+    setUpdatingId(id);
     try {
       await complaintApi.changeStatus(id, status);
       await fetchComplaints();
     } catch (error) {
       alert(error.message || "Could not update the complaint.");
     } finally {
-      setSaving(false);
+      setUpdatingId(null);
     }
   }, [fetchComplaints]);
 
@@ -135,17 +136,21 @@ export default function ComplaintsPage() {
         id: "actions",
         header: "Actions",
         cell: ({ row: { original: item } }) => isPGAdmin ? (
-          <select
-            className="rounded-lg border border-gray-300 bg-white p-2 text-sm dark:border-dark-400 dark:bg-dark-700"
-            aria-label={`Status for ${item.title}`}
-            value={item.status}
-            disabled={saving}
-            onChange={(event) => saveStatus(item.id, event.target.value)}
-          >
-            {["Pending", "InProgress", "Resolved", "Closed"].map((status) =>
-              <option key={status} value={status}>{STATUS_LABELS[status]}</option>
-            )}
-          </select>
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              className="rounded-lg border border-gray-300 bg-white p-2 text-sm dark:border-dark-400 dark:bg-dark-700"
+              aria-label={`Status for ${item.title}`}
+              value={item.status}
+              disabled={!!updatingId}
+              aria-busy={updatingId === item.id}
+              onChange={(event) => saveStatus(item.id, event.target.value)}
+            >
+              {["Pending", "InProgress", "Resolved", "Closed"].map((status) =>
+                <option key={status} value={status}>{STATUS_LABELS[status]}</option>
+              )}
+            </select>
+            {updatingId === item.id && <span role="status" className="text-xs">Saving...</span>}
+          </div>
         ) : item.status === "Pending" ? (
           <div className="flex flex-wrap gap-2">
             <Button variant="outlined" onClick={() => setEditing(item)}>Edit</Button>
@@ -154,7 +159,7 @@ export default function ComplaintsPage() {
         ) : <span className="text-xs">Read only</span>,
       },
     ],
-    [isPGAdmin, saving, saveStatus]
+    [isPGAdmin, updatingId, saveStatus]
   );
 
   const table = useReactTable({

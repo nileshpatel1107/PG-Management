@@ -142,6 +142,7 @@ function Confirm({ onOk, state, messages, confirmLoading, onClose, focusRef }) {
           <div className="mt-12 flex justify-center space-x-3 ">
             <Button
               onClick={onClose}
+              disabled={confirmLoading}
               variant="outlined"
               className="h-9 min-w-[7rem]"
             >
@@ -152,24 +153,26 @@ function Confirm({ onOk, state, messages, confirmLoading, onClose, focusRef }) {
               <Button
                 ref={focusRef}
                 disabled={confirmLoading}
+                aria-busy={confirmLoading}
                 onClick={onOk}
                 color="primary"
                 className="h-9 min-w-[7rem] space-x-2 "
               >
                 {confirmLoading && spinner}
-                <span> {mergedMessages[state].actionText}</span>
+                <span>{confirmLoading ? "Working..." : mergedMessages[state].actionText}</span>
               </Button>
             )}
 
             {state === "error" && (
               <Button
                 disabled={confirmLoading}
+                aria-busy={confirmLoading}
                 onClick={onOk}
                 color="error"
                 className="h-9 min-w-[7rem] space-x-2 "
               >
                 {confirmLoading && spinner}
-                <span> {mergedMessages[state].actionText}</span>
+                <span>{confirmLoading ? "Working..." : mergedMessages[state].actionText}</span>
               </Button>
             )}
           </div>

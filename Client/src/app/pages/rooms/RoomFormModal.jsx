@@ -118,8 +118,7 @@ export default function RoomFormModal({
         await roomApi.create(roomData);
       }
 
-      onSubmit();
-      reset();
+      await onSubmit();
     } catch (error) {
       console.error("Failed to save room:", error);
       const errorMessage = error?.response?.data?.message || error?.message || "Failed to save room";
@@ -269,6 +268,7 @@ export default function RoomFormModal({
                 <Button
 
                   type="submit"
+                  aria-busy={loading}
                   color="primary"
                   disabled={loading}
                   className="flex-1 space-x-2"
@@ -276,7 +276,7 @@ export default function RoomFormModal({
                   {loading && (
                     <GhostSpinner variant="soft" className="size-4 border-2" />
                   )}
-                  <span>{isEdit ? "Save changes" : "Add room"}</span>
+                  <span>{loading ? "Saving..." : isEdit ? "Save changes" : "Add room"}</span>
                 </Button>
               </div>
             </form>

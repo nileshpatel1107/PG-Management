@@ -68,16 +68,13 @@ export default function PGFormModal({
         address: data.address.trim(),
       };
 
-      console.log("Sending PG data:", pgData);
-
       if (isEdit) {
         await pgApi.update(pg.id, pgData);
       } else {
         await pgApi.create(pgData);
       }
 
-      onSubmit();
-      reset();
+      await onSubmit();
     } catch (error) {
       console.error("Failed to save PG:", error);
       const errorMessage = error?.response?.data?.message || error?.message || "Failed to save PG";
@@ -183,6 +180,7 @@ export default function PGFormModal({
                 <Button
                   ref={focusRef}
                   type="submit"
+                  aria-busy={loading}
                   color="primary"
                   disabled={loading}
                   className="min-w-[7rem] space-x-2"
@@ -190,7 +188,7 @@ export default function PGFormModal({
                   {loading && (
                     <GhostSpinner variant="soft" className="size-4 border-2" />
                   )}
-                  <span>{isEdit ? "Update" : "Create"}</span>
+                  <span>{loading ? "Saving..." : isEdit ? "Update" : "Create"}</span>
                 </Button>
               </div>
             </form>

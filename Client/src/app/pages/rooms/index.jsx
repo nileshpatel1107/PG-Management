@@ -43,6 +43,7 @@ export default function RoomsPage() {
   const initialLoad = loadingPGs || (loading && !rooms.length);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingRoom, setEditingRoom] = useState(null);
+  const [archiving, setArchiving] = useState(false);
   const [deleteRoom, setDeleteRoom] = useState(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [filterStatus, setFilterStatus] = useState("all");
@@ -66,7 +67,8 @@ export default function RoomsPage() {
   };
 
   const handleDelete = async () => {
-    if (!deleteRoom) return;
+    if (!deleteRoom || archiving) return;
+    setArchiving(true);
 
     try {
       await roomApi.delete(deleteRoom.id);
@@ -75,6 +77,8 @@ export default function RoomsPage() {
     } catch (error) {
       console.error("Failed to delete room:", error);
       alert(error?.message || "Failed to delete room");
+    } finally {
+      setArchiving(false);
     }
   };
 
@@ -314,9 +318,9 @@ export default function RoomsPage() {
           isOpen
           assignment={assignment}
           onClose={() => setAssignment(null)}
-          onSubmit={() => {
+          onSubmit={async () => {
+            await fetchRooms();
             setAssignment(null);
-            fetchRooms();
           }}
         />
       )}
@@ -339,6 +343,7 @@ export default function RoomsPage() {
           show={!!deleteRoom}
           onClose={() => setDeleteRoom(null)}
           onOk={handleDelete}
+          confirmLoading={archiving}
           state="pending"
           messages={{
             pending: {

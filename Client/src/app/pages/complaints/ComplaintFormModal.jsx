@@ -57,8 +57,7 @@ export default function ComplaintFormModal({
 
       if (complaint) await complaintApi.update(complaint.id, complaintData);
       else await complaintApi.create(complaintData);
-      onSubmit();
-      reset();
+      await onSubmit();
     } catch (error) {
       console.error("Failed to create complaint:", error);
       alert(error?.message || "Failed to create complaint");
@@ -173,6 +172,7 @@ export default function ComplaintFormModal({
                 <Button
                   ref={focusRef}
                   type="submit"
+                  aria-busy={loading}
                   color="primary"
                   disabled={loading}
                   className="min-w-[7rem] space-x-2"
@@ -180,7 +180,7 @@ export default function ComplaintFormModal({
                   {loading && (
                     <GhostSpinner variant="soft" className="size-4 border-2" />
                   )}
-                  <span>{complaint ? "Save changes" : "Submit"}</span>
+                  <span>{loading ? "Saving..." : complaint ? "Save changes" : "Submit"}</span>
                 </Button>
               </div>
             </form>

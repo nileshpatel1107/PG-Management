@@ -1,3 +1,6 @@
+import { useList } from "hooks/useResource";
+import { Loading, LoadError } from "components/shared/Loading";
+import { BedMapSkeleton } from "../rooms/RoomSkeletons";
 import { BedMap } from "../rooms/BedMap";
 // Import Dependencies
 import { useForm } from "react-hook-form";
@@ -11,10 +14,10 @@ import {
   TransitionChild,
 } from "@headlessui/react";
 import { XMarkIcon } from "@heroicons/react/24/outline";
-import { useState, Fragment, useRef, useEffect, useMemo } from "react";
+import { useState, Fragment, useRef, useCallback, useMemo } from "react";
 
 // Local Imports
-import { Button, Input, Select, Checkbox, GhostSpinner, Textarea } from "components/ui";
+import { Button, Input, Select, Checkbox, GhostSpinner, Skeleton, Textarea } from "components/ui";
 import { userApi, roleApi, pgApi, roomApi } from "server/api";
 import { useAuthContext } from "app/contexts/auth/context";
 
@@ -49,90 +52,23 @@ export default function UserFormModal({
 }) {
   const { user: currentUser } = useAuthContext();
   const [loading, setLoading] = useState(false);
-  const [roles, setRoles] = useState([]);
-  const [loadingRoles, setLoadingRoles] = useState(true);
-  const [pgs, setPGs] = useState([]);
-  const [loadingPGs, setLoadingPGs] = useState(true);
-  const [rooms, setRooms] = useState([]);
-  const [loadingRooms, setLoadingRooms] = useState(false);
   const focusRef = useRef(null);
   const isEdit = !!user;
 
-  // Fetch roles from API
-  useEffect(() => {
-    const fetchRoles = async () => {
-      try {
-        setLoadingRoles(true);
-        const response = await roleApi.getAll();
-        // Handle ApiResponse structure: { success, message, data: [...] }
-        // or direct array response
-        let rolesList = [];
-        if (Array.isArray(response)) {
-          rolesList = response;
-        } else if (response?.data && Array.isArray(response.data)) {
-          rolesList = response.data;
-        } else if (response?.data?.data && Array.isArray(response.data.data)) {
-          rolesList = response.data.data;
-        }
-        
-        const allowed = currentUser?.role === "SuperAdmin" ? [1, 2] : [3, 4];
-        const filteredRoles = rolesList.filter((role) => {
-          const value = Number(role.role_value ?? role.roleValue);
-          const active = role.is_active ?? role.isActive ?? true;
-          return active && (allowed.includes(value) || (isEdit && role.name === user.role));
-        });
-        setRoles(filteredRoles);
-      } catch (error) {
-        console.error("Failed to fetch roles:", error);
-        console.error("Error details:", error.response || error.message);
-        setRoles([]);
-      } finally {
-        setLoadingRoles(false);
-      }
-    };
+  const { data: roles, loading: loadingRoles, failed: rolesFailed, reload: retryRoles } = useList(isOpen ? roleApi.getAll : null);
 
-    if (isOpen) {
-      fetchRoles();
-    }
-  }, [isOpen, currentUser, isEdit, user]);
-
-  useEffect(() => {
-    const fetchPGs = async () => {
-      if (!isOpen) return;
-      try {
-        setLoadingPGs(true);
-        const response = await pgApi.getAll();
-        const data = response?.data || response;
-        setPGs(Array.isArray(data) ? data : []);
-      } catch (error) {
-        console.error("Failed to fetch PGs:", error);
-        setPGs([]);
-      } finally {
-        setLoadingPGs(false);
-      }
-    };
-
-    fetchPGs();
-  }, [isOpen]);
-
-  // Map roles to dropdown options: value = role_value, label = name
-  // Memoize to prevent infinite loops
-  // Add a default "Select" option at the beginning
   const roleOptions = useMemo(() => {
-    const options = roles.map(role => {
-      const roleValue = role.role_value || role.roleValue;
-      return {
-        value: roleValue,
-        label: roleValue === 4 ? "Student" : (role.name || role.Name),
-      };
+    const allowed = currentUser?.role === "SuperAdmin" ? [1, 2] : [3, 4];
+    const options = roles.filter((role) => {
+      const value = Number(role.role_value ?? role.roleValue);
+      const active = role.is_active ?? role.isActive ?? true;
+      return active && (allowed.includes(value) || (isEdit && role.name === user.role));
+    }).map(role => {
+      const value = Number(role.role_value ?? role.roleValue);
+      return { value, label: value === 4 ? "Student" : (role.name || role.Name) };
     });
-    
-    // Add default "Select Role" option at the beginning (disabled, empty value)
-    return [
-      { value: "", label: "Select Role", disabled: true },
-      ...options
-    ];
-  }, [roles]);
+    return [{ value: "", label: "Select Role", disabled: true }, ...options];
+  }, [roles, currentUser?.role, isEdit, user]);
 
   const {
     register,
@@ -172,6 +108,21 @@ export default function UserFormModal({
   });
 
   const selectedRole = watch("roleValue");
+  const { data: pgs, loading: loadingPGs, failed: pgsFailed, reload: retryPGs } =
+    useList(isOpen && Number(selectedRole) === 2 ? pgApi.getAll : null);
+  const pgId = user?.pgId ?? currentUser?.pgId;
+  const getRooms = useCallback(() => roomApi.getByPgId(pgId), [pgId]);
+  const { data: availableRooms, loading: loadingRooms, failed: roomsFailed, reload: retryRooms } =
+    useList(isOpen && Number(selectedRole) === 4 && pgId ? getRooms : null);
+  const rooms = useMemo(() => availableRooms.map((room) => {
+    if (room.roomNumber !== user?.roomNumber) return room;
+    const own = Number(user.bedNumber?.replace(/^B/i, ""));
+    // A single out-of-range assignment can be corrected without guessing any other bed.
+    const canCorrect = room.occupiedBeds === 1 && room.assignedNumbersOutsideCapacity?.includes(own);
+    if (!room.occupiedBedNumbers && !canCorrect) return room;
+    const otherBeds = (room.occupiedBedNumbers ?? []).filter((n) => n !== own);
+    return { ...room, occupiedBedNumbers: otherBeds, occupiedBeds: otherBeds.length };
+  }), [availableRooms, user]);
   const roomNumber = watch("roomNumber");
   const selectedRoom = rooms.find((room) => room.roomNumber === roomNumber);
   const bedNumber = watch("bedNumber");
@@ -182,42 +133,10 @@ export default function UserFormModal({
       (selectedRoom.occupiedBeds > 0 && (!selectedRoom.occupiedBedNumbers ||
         selectedRoom.occupiedBedNumbers.includes(Number(bedNumber.slice(1))))));
 
-  useEffect(() => {
-    const fetchRooms = async () => {
-      const pgId = user?.pgId ?? currentUser?.pgId;
-      if (!isOpen || Number(selectedRole) !== 4 || !pgId) {
-        setRooms([]);
-        return;
-      }
-      try {
-        setLoadingRooms(true);
-        const response = await roomApi.getByPgId(pgId);
-        const data = response?.data || response;
-        setRooms(Array.isArray(data) ? data.map((room) => {
-          if (room.roomNumber !== user?.roomNumber) return room;
-          const own = Number(user.bedNumber?.replace(/^B/i, ""));
-          // A single out-of-range assignment can be corrected without guessing any other bed.
-          const canCorrect = room.occupiedBeds === 1 && room.assignedNumbersOutsideCapacity?.includes(own);
-          if (!room.occupiedBedNumbers && !canCorrect) return room;
-          const otherBeds = (room.occupiedBedNumbers ?? []).filter((n) => n !== own);
-          return { ...room, occupiedBedNumbers: otherBeds, occupiedBeds: otherBeds.length };
-        }) : []);
-      } catch (error) {
-        console.error("Failed to fetch rooms:", error);
-        setRooms([]);
-      } finally {
-        setLoadingRooms(false);
-      }
-    };
-
-    fetchRooms();
-  }, [isOpen, currentUser?.pgId, selectedRole, user]);
-
-  // Update form when roles are loaded (only for new users, not editing)
-  // Don't auto-select a role - let user choose
-  // useEffect removed - we want empty default
+  const formBlocked = loading || loadingRoles || loadingPGs || loadingRooms || pgsFailed || roomsFailed || needsBed;
 
   const handleFormSubmit = async (data) => {
+    if (formBlocked) return;
     try {
       setLoading(true);
       
@@ -296,8 +215,7 @@ export default function UserFormModal({
         await userApi.create(userData);
       }
 
-      onSubmit();
-      reset();
+      await onSubmit();
     } catch (error) {
       console.error("Failed to save user:", error);
       console.error("Error response:", error?.response?.data);
@@ -382,9 +300,18 @@ export default function UserFormModal({
             </div>
 
             {loadingRoles ? (
-              <div className="flex items-center justify-center py-8">
-                <GhostSpinner variant="soft" className="size-6 border-2" />
-              </div>
+              <Loading label="Loading user form" className="mt-6 space-y-4">
+                {[1, 2, 3].map((id) => (
+                  <div key={id} className="space-y-2">
+                    <Skeleton className="h-3 w-24 rounded" />
+                    <Skeleton className="h-10 w-full rounded-lg" />
+                  </div>
+                ))}
+                <Skeleton className="h-5 w-28 rounded" />
+                <Skeleton className="ms-auto h-10 w-40 rounded-lg" />
+              </Loading>
+            ) : rolesFailed || roleOptions.length === 1 ? (
+              <LoadError subject="account roles" retry={retryRoles} />
             ) : (
               <form
                 onSubmit={handleSubmit(handleFormSubmit)}
@@ -427,6 +354,7 @@ export default function UserFormModal({
                 />
 
                 {Number(watch("roleValue")) === 2 && (
+                  pgsFailed ? <LoadError subject="properties" retry={retryPGs} /> :
                   <Select
                     label="Assigned PG"
                     data={[
@@ -474,10 +402,14 @@ export default function UserFormModal({
                               setValue("roomNumber", event.target.value);
                               setValue("bedNumber", "");
                             }}
-                            disabled={loading || loadingRooms}
+                            disabled={loading || loadingRooms || roomsFailed}
                           />
                           <Input label="Monthly rent (INR)" type="number" min="0" step="0.01" placeholder="Amount" {...register("monthlyRent")} disabled={loading} />
                         </div>
+                        {loadingRooms && (
+                          <Loading label="Checking available beds"><BedMapSkeleton /></Loading>
+                        )}
+                        {roomsFailed && <LoadError subject="rooms and beds" retry={retryRooms} />}
                         {selectedRoom?.assignedNumbersOutsideCapacity?.length > 0 && sameBed && (
                           <p className="text-sm text-amber-700 dark:text-amber-300">
                             Bed {bedNumber} is outside this room. Select a valid bed to correct the assignment.
@@ -541,14 +473,15 @@ export default function UserFormModal({
                   <Button
                     ref={focusRef}
                     type="submit"
+                    aria-busy={loading}
                     color="primary"
-                    disabled={loading || loadingRoles || roleOptions.length === 0 || needsBed}
+                    disabled={formBlocked}
                     className="min-w-[7rem] space-x-2"
                   >
                     {loading && (
                       <GhostSpinner variant="soft" className="size-4 border-2" />
                     )}
-                    <span>{isEdit ? "Update" : "Create"}</span>
+                    <span>{loading ? "Saving..." : isEdit ? "Update" : "Create"}</span>
                   </Button>
                 </div>
               </form>

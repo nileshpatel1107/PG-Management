@@ -28,7 +28,7 @@ const Spinner = forwardRef((props, ref) => {
         className={clsx(
           "spinner spinner-base rounded-full",
           isElastic && "is-elastic",
-          animate && !disabled && "animate-spin",
+          animate && !disabled && "motion-safe:animate-spin",
           disabled && "opacity-50",
           !unstyled && [
             variant === "default"
@@ -61,7 +61,7 @@ const Spinner = forwardRef((props, ref) => {
       className={clsx(
         "spinner-base",
         isElastic && "is-elastic",
-        animate && !disabled && "animate-spin",
+        animate && !disabled && "motion-safe:animate-spin",
         disabled && "opacity-50",
         !unstyled && [
           color === "neutral"
