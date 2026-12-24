@@ -1,3 +1,5 @@
+import { Occupancy } from "./Occupancy";
+import { EmptyState } from "components/shared/EmptyState";
 import { Welcome } from "./Welcome";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Chart from "react-apexcharts";
@@ -345,7 +347,7 @@ function DashboardHome() {
                   series={[{ name: "Rooms", data: roomsByPG.values }]}
                 />
               ) : (
-                <div className="grid h-72 place-items-center text-sm text-gray-500">No room data</div>
+                <EmptyState>No room data</EmptyState>
               )}
             </Card>
 
@@ -362,30 +364,13 @@ function DashboardHome() {
                   series={roomTypes.values}
                 />
               ) : (
-                <div className="grid h-72 place-items-center text-sm text-gray-500">No room data</div>
+                <EmptyState>No room data</EmptyState>
               )}
             </Card>
           </div>
 
           <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
-            <Card className="p-5">
-              <h3 className="font-medium text-gray-800 dark:text-dark-100">Occupancy</h3>
-              <p className="text-xs text-gray-500 dark:text-dark-300">Beds currently occupied</p>
-              <div className="mt-6 flex items-end gap-3">
-                <span className="text-4xl font-semibold text-gray-800 dark:text-dark-100">
-                  {analytics.occupancyRate}%
-                </span>
-                <span className="mb-1 text-sm text-gray-500 dark:text-dark-300">
-                  {analytics.availableBeds} beds available
-                </span>
-              </div>
-              <div className="mt-5 h-2.5 overflow-hidden rounded-full bg-gray-150 dark:bg-dark-500">
-                <div
-                  className="h-full rounded-full bg-primary-500"
-                  style={{ width: `${analytics.occupancyRate}%` }}
-                />
-              </div>
-            </Card>
+            <Occupancy analytics={analytics} color={primaryColor} isDark={isDark} />
 
             <Card className="p-5 xl:col-span-2">
               <h3 className="font-medium text-gray-800 dark:text-dark-100">Properties</h3>
@@ -413,7 +398,7 @@ function DashboardHome() {
                   );
                 })}
                 {!pgs.length && (
-                  <p className="py-8 text-center text-sm text-gray-500">No properties available</p>
+                  <EmptyState>No properties available</EmptyState>
                 )}
               </div>
             </Card>
