@@ -25,6 +25,10 @@ const STATUS_LABELS = {
   2: "In Progress",
   3: "Resolved",
   4: "Closed",
+  Pending: "Pending",
+  InProgress: "In Progress",
+  Resolved: "Resolved",
+  Closed: "Closed",
 };
 
 const STATUS_COLORS = {
@@ -32,6 +36,10 @@ const STATUS_COLORS = {
   2: "info",
   3: "success",
   4: "neutral",
+  Pending: "warning",
+  InProgress: "info",
+  Resolved: "success",
+  Closed: "neutral",
 };
 
 export default function ComplaintsPage() {
@@ -43,7 +51,11 @@ export default function ComplaintsPage() {
   const fetchComplaints = useCallback(async () => {
     try {
       setLoading(true);
-      const response = await complaintApi.getMyComplaints();
+      const role = String(currentUser?.role || currentUser?.Role || "").toLowerCase();
+      const isPGAdmin = role === "pgadmin" || role === "2";
+      const response = isPGAdmin
+        ? await complaintApi.getByPgId(currentUser.pgId)
+        : await complaintApi.getMyComplaints();
       const complaintsData = response.data || response;
       setComplaints(Array.isArray(complaintsData) ? complaintsData : []);
     } catch (error) {
@@ -52,7 +64,7 @@ export default function ComplaintsPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [currentUser]);
 
   useEffect(() => {
     fetchComplaints();
@@ -120,7 +132,9 @@ export default function ComplaintsPage() {
     },
   });
 
-  const canCreate = currentUser?.role === "Tenant" || currentUser?.role === 4;
+  const role = String(currentUser?.role || currentUser?.Role || "").toLowerCase();
+  const isPGAdmin = role === "pgadmin" || role === "2";
+  const canCreate = role === "tenant" || role === "4";
 
   return (
     <Page title="Complaints">
@@ -128,7 +142,7 @@ export default function ComplaintsPage() {
         <div className="min-w-0 space-y-5">
           <div className="flex items-center justify-between">
             <h2 className="truncate text-xl font-medium tracking-wide text-gray-800 dark:text-dark-50">
-              My Complaints
+              {isPGAdmin ? "PG Complaints" : "My Complaints"}
             </h2>
             {canCreate && (
               <Button onClick={handleCreate} color="primary">

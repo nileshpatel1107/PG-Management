@@ -155,7 +155,7 @@ export default function PGPage() {
     },
   });
 
-  const canCreate = currentUser?.role === "SuperAdmin" || currentUser?.role === "PGAdmin";
+  const canCreate = currentUser?.role === "SuperAdmin";
 
   return (
     <Page title="PG Management">

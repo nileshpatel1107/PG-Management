@@ -42,10 +42,27 @@ public class UserService : IUserService
         // Role-based permission checks
         if (currentUserRole == Role.SuperAdmin)
         {
-            // SuperAdmin can only create PGAdmin
-            if (request.Role != Role.PGAdmin)
+            if (request.Role != Role.PGAdmin && request.Role != Role.SuperAdmin)
             {
-                throw new UnauthorizedAccessException("SuperAdmin can only create PGAdmin users");
+                throw new UnauthorizedAccessException("SuperAdmin can only create SuperAdmin or PGAdmin users");
+            }
+
+            if (request.Role == Role.PGAdmin)
+            {
+                if (!request.PGId.HasValue)
+                {
+                    throw new InvalidOperationException("A PGAdmin must be assigned to an existing PG");
+                }
+
+                var pg = await _unitOfWork.PGs.GetByIdAsync(request.PGId.Value);
+                if (pg == null || pg.IsDeleted)
+                {
+                    throw new KeyNotFoundException("Selected PG not found");
+                }
+            }
+            else
+            {
+                request.PGId = null;
             }
         }
         else if (currentUserRole == Role.PGAdmin)
@@ -85,6 +102,31 @@ public class UserService : IUserService
 
         await _unitOfWork.Users.AddAsync(user);
         await _unitOfWork.SaveChangesAsync();
+
+        if (request.Role == Role.Tenant && request.PGId.HasValue)
+        {
+            await _unitOfWork.Tenants.AddAsync(new Tenant
+            {
+                UserId = user.Id,
+                PGId = request.PGId.Value,
+                JoinDate = DateTime.UtcNow,
+            });
+            await _unitOfWork.SaveChangesAsync();
+        }
+
+        if (request.Role == Role.PGAdmin && request.PGId.HasValue)
+        {
+            var pg = await _unitOfWork.PGs.GetByIdAsync(request.PGId.Value);
+            if (pg == null || pg.IsDeleted)
+            {
+                throw new KeyNotFoundException("Selected PG not found");
+            }
+
+            pg.OwnerId = user.Id;
+            pg.UpdatedAt = DateTime.UtcNow;
+            await _unitOfWork.PGs.UpdateAsync(pg);
+            await _unitOfWork.SaveChangesAsync();
+        }
 
         return _mapper.Map<UserDto>(user);
     }

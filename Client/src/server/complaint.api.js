@@ -25,6 +25,11 @@ export const complaintApi = {
     return response.data;
   },
 
+  getByPgId: async (pgId) => {
+    const response = await http.get(`/complaints/pg/${pgId}`);
+    return response.data;
+  },
+
   /**
    * Get complaint by ID
    * @param {string|number} id - Complaint ID

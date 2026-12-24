@@ -14,7 +14,7 @@ import { useState, Fragment, useRef, useEffect, useMemo } from "react";
 
 // Local Imports
 import { Button, Input, Select, Checkbox, GhostSpinner } from "components/ui";
-import { userApi, roleApi } from "server/api";
+import { userApi, roleApi, pgApi } from "server/api";
 import { useAuthContext } from "app/contexts/auth/context";
 
 // ----------------------------------------------------------------------
@@ -49,6 +49,8 @@ export default function UserFormModal({
   const [loading, setLoading] = useState(false);
   const [roles, setRoles] = useState([]);
   const [loadingRoles, setLoadingRoles] = useState(true);
+  const [pgs, setPGs] = useState([]);
+  const [loadingPGs, setLoadingPGs] = useState(true);
   const focusRef = useRef(null);
   const isEdit = !!user;
 
@@ -104,13 +106,12 @@ export default function UserFormModal({
         console.log("Role checks:", { isSuperAdmin, isPGAdmin });
         
         if (isSuperAdmin) {
-          // SuperAdmin (1) can ONLY create: PGAdmin (2) - per backend validation
+          // SuperAdmin can create other SuperAdmins and PGAdmins.
           filteredRoles = rolesList.filter(role => {
             // Database uses snake_case: role_value, is_active
             const roleValue = role.role_value || role.roleValue;
             const isActive = role.is_active !== undefined ? role.is_active : (role.isActive !== undefined ? role.isActive : true);
-            console.log("Filtering role:", { role, roleValue, isActive, roleValueCheck: roleValue === 2 });
-            return isActive && roleValue === 2; // Only show PGAdmin role (role_value 2)
+            return isActive && (roleValue === 1 || roleValue === 2);
           });
         } else if (isPGAdmin) {
           // PGAdmin (2) can create: Staff (3), Tenant (4)
@@ -140,14 +141,36 @@ export default function UserFormModal({
     }
   }, [isOpen, currentUser]);
 
+  useEffect(() => {
+    const fetchPGs = async () => {
+      if (!isOpen) return;
+      try {
+        setLoadingPGs(true);
+        const response = await pgApi.getAll();
+        const data = response?.data || response;
+        setPGs(Array.isArray(data) ? data : []);
+      } catch (error) {
+        console.error("Failed to fetch PGs:", error);
+        setPGs([]);
+      } finally {
+        setLoadingPGs(false);
+      }
+    };
+
+    fetchPGs();
+  }, [isOpen]);
+
   // Map roles to dropdown options: value = role_value, label = name
   // Memoize to prevent infinite loops
   // Add a default "Select" option at the beginning
   const roleOptions = useMemo(() => {
-    const options = roles.map(role => ({
-      value: role.role_value || role.roleValue, // Database column: role_value
-      label: role.name || role.Name, // Database column: name
-    }));
+    const options = roles.map(role => {
+      const roleValue = role.role_value || role.roleValue;
+      return {
+        value: roleValue,
+        label: roleValue === 4 ? "Student" : (role.name || role.Name),
+      };
+    });
     
     // Add default "Select Role" option at the beginning (disabled, empty value)
     return [
@@ -161,6 +184,8 @@ export default function UserFormModal({
     handleSubmit,
     formState: { errors },
     reset,
+    watch,
+    setValue,
   } = useForm({
     resolver: yupResolver(schema),
     defaultValues: {
@@ -168,6 +193,7 @@ export default function UserFormModal({
       password: "",
       roleValue: user?.roleValue || user?.role || "",
       isActive: user?.isActive ?? true,
+      pgId: user?.pgId || "",
     },
     context: { isEdit },
   });
@@ -209,6 +235,13 @@ export default function UserFormModal({
         role: roleName, // Send as enum name string (e.g., "PGAdmin", "Staff", "Tenant")
         isActive: data.isActive,
       };
+
+      if (roleValue === 2) {
+        if (!data.pgId) {
+          throw new Error("Please select a PG for the PGAdmin");
+        }
+        userData.pgId = data.pgId;
+      }
 
       if (!isEdit && data.password) {
         userData.password = data.password;
@@ -339,12 +372,26 @@ export default function UserFormModal({
                 <Select
                   label="Role"
                   data={roleOptions}
-                  {...register("roleValue")}
+                  value={watch("roleValue") ?? ""}
+                  onChange={(event) => setValue("roleValue", Number(event.target.value))}
                   error={errors?.roleValue?.message}
                   disabled={
                     (isEdit && currentUser?.role !== "SuperAdmin") || loading || loadingRoles
                   }
                 />
+
+                {Number(watch("roleValue")) === 2 && (
+                  <Select
+                    label="Assigned PG"
+                    data={[
+                      { value: "", label: loadingPGs ? "Loading PGs..." : "Select PG", disabled: true },
+                      ...pgs.map((pg) => ({ value: pg.id, label: pg.name })),
+                    ]}
+                    value={watch("pgId") ?? ""}
+                    onChange={(event) => setValue("pgId", event.target.value)}
+                    disabled={loading || loadingPGs}
+                  />
+                )}
 
                 <Checkbox
                   label="Active"

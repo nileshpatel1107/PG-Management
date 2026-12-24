@@ -19,15 +19,23 @@ public class RoomService : IRoomService
     public async Task<RoomDto> CreateRoomAsync(CreateRoomRequest request)
     {
         var pg = await _unitOfWork.PGs.GetByIdAsync(request.PGId);
-        if (pg == null)
+        if (pg == null || pg.IsDeleted)
         {
             throw new KeyNotFoundException("PG not found");
+        }
+
+        var roomNumber = request.RoomNumber.Trim();
+        var duplicate = await _unitOfWork.Rooms.ExistsAsync(r =>
+            r.PGId == request.PGId && r.RoomNumber == roomNumber && !r.IsDeleted);
+        if (duplicate)
+        {
+            throw new InvalidOperationException("A room with this room number already exists in the selected PG");
         }
 
         var room = new Room
         {
             PGId = request.PGId,
-            RoomNumber = request.RoomNumber,
+            RoomNumber = roomNumber,
             Capacity = request.Capacity,
             IsAvailable = true,
             Description = request.Description,
@@ -75,30 +83,49 @@ public class RoomService : IRoomService
             throw new KeyNotFoundException("Room not found");
         }
 
-        if (!string.IsNullOrEmpty(request.RoomNumber))
-            room.RoomNumber = request.RoomNumber;
-        
+        if (!string.IsNullOrWhiteSpace(request.RoomNumber))
+        {
+            var roomNumber = request.RoomNumber.Trim();
+            var duplicate = await _unitOfWork.Rooms.ExistsAsync(r =>
+                r.Id != room.Id &&
+                r.PGId == room.PGId &&
+                r.RoomNumber == roomNumber &&
+                !r.IsDeleted);
+            if (duplicate)
+            {
+                throw new InvalidOperationException("A room with this room number already exists in the selected PG");
+            }
+
+            room.RoomNumber = roomNumber;
+        }
+
         if (request.Capacity.HasValue)
+        {
+            if (request.Capacity.Value < room.OccupiedBeds)
+            {
+                throw new InvalidOperationException("Capacity cannot be less than the number of occupied beds");
+            }
             room.Capacity = request.Capacity.Value;
-        
+        }
+
         if (request.IsAvailable.HasValue)
             room.IsAvailable = request.IsAvailable.Value;
-        
+
         if (request.Description != null)
             room.Description = request.Description;
-        
+
         if (request.FloorNumber.HasValue)
             room.FloorNumber = request.FloorNumber.Value;
-        
+
         if (!string.IsNullOrEmpty(request.RoomType))
             room.RoomType = request.RoomType;
-        
+
         if (request.Price.HasValue)
             room.Price = request.Price.Value;
-        
+
         if (request.Amenities != null)
             room.Amenities = request.Amenities;
-        
+
         if (request.Images != null)
             room.Images = request.Images;
 

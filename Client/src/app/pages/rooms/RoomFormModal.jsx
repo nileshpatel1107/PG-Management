@@ -25,10 +25,14 @@ const schema = Yup.object().shape({
     .min(1, "Capacity must be at least 1")
     .integer("Capacity must be a whole number"),
   floorNumber: Yup.number()
+    .transform((value, originalValue) => originalValue === "" ? undefined : value)
+    .nullable()
     .min(0, "Floor number must be 0 or greater")
     .integer("Floor number must be a whole number"),
   roomType: Yup.string(),
   price: Yup.number()
+    .transform((value, originalValue) => originalValue === "" ? undefined : value)
+    .nullable()
     .min(0, "Price must be 0 or greater"),
   description: Yup.string(),
 });
@@ -73,7 +77,7 @@ export default function RoomFormModal({
   const handleFormSubmit = async (data) => {
     try {
       setLoading(true);
-      
+
       // Validate required fields
       if (!pgId) {
         alert("Please select a PG first");

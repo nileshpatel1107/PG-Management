@@ -69,7 +69,7 @@ export function Menu({ nav, setActiveSegment, activeSegment }) {
       }
       
       // Show PG menu for SuperAdmin and PGAdmin (can create rooms)
-      if (item.id === "pg") {
+      if (item.id === "pg" || item.id === "property-management") {
         const userRole = user?.role || user?.Role || user?.userRole || user?.UserRole;
         const roleStr = String(userRole).toLowerCase();
         const isSuperAdmin = 

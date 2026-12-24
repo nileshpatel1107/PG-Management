@@ -151,8 +151,7 @@ namespace PGMS.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("OwnerId")
-                        .IsUnique();
+                    b.HasIndex("OwnerId");
 
                     b.ToTable("pgs", (string)null);
                 });

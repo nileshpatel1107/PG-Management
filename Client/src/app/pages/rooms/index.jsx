@@ -241,7 +241,7 @@ export default function RoomsPage() {
                       placeholder="Search rooms by number, type, or description..."
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      leftIcon={<MagnifyingGlassIcon className="size-5" />}
+                      prefix={<MagnifyingGlassIcon className="size-5" />}
                     />
                   </div>
 

@@ -90,6 +90,7 @@ using (var scope = app.Services.CreateScope())
         logger.LogInformation("Database migrations applied successfully.");
 
         await SeedData.SeedRolesAsync(context);
+        await SeedData.SeedPGAndRoomsAsync(context);
         logger.LogInformation("Database seeding completed.");
     }
     catch (Exception ex)

@@ -128,5 +128,36 @@ public class ComplaintsController : ControllerBase
             });
         }
     }
+
+    [HttpGet("pg/{pgId}")]
+    [Authorize(Roles = "PGAdmin")]
+    public async Task<ActionResult<ApiResponse<IEnumerable<ComplaintDto>>>> GetComplaintsByPG(Guid pgId)
+    {
+        var pgIdClaim = User.FindFirst("pgId")?.Value;
+        if (!Guid.TryParse(pgIdClaim, out var assignedPGId) || assignedPGId != pgId)
+        {
+            return Forbid();
+        }
+
+        try
+        {
+            var result = await _complaintService.GetComplaintsByPGAsync(pgId);
+            return Ok(new ApiResponse<IEnumerable<ComplaintDto>>
+            {
+                Success = true,
+                Message = "Complaints retrieved successfully",
+                Data = result
+            });
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new ApiResponse<IEnumerable<ComplaintDto>>
+            {
+                Success = false,
+                Message = ex.Message,
+                Data = null
+            });
+        }
+    }
 }
 

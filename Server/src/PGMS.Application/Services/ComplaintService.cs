@@ -44,5 +44,13 @@ public class ComplaintService : IComplaintService
         var complaints = await _unitOfWork.Complaints.FindAsync(c => c.TenantId == tenantId);
         return _mapper.Map<IEnumerable<ComplaintDto>>(complaints);
     }
+
+    public async Task<IEnumerable<ComplaintDto>> GetComplaintsByPGAsync(Guid pgId)
+    {
+        var tenants = await _unitOfWork.Tenants.FindAsync(t => t.PGId == pgId);
+        var tenantIds = tenants.Select(t => t.Id).ToHashSet();
+        var complaints = await _unitOfWork.Complaints.FindAsync(c => tenantIds.Contains(c.TenantId));
+        return _mapper.Map<IEnumerable<ComplaintDto>>(complaints);
+    }
 }
 
