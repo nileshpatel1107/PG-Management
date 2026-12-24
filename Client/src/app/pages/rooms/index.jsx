@@ -1,9 +1,12 @@
+import { useList } from "hooks/useResource";
+import { LoadError, Refreshing } from "components/shared/Loading";
+import { RoomCardsSkeleton, RoomStatsSkeleton, RoomFiltersSkeleton } from "./RoomSkeletons";
 import { useSearchParams } from "react-router";
 import { roomStatus } from "./availability";
 import UserFormModal from "../users/UserFormModal";
 import { EmptyState } from "components/shared/EmptyState";
 // Import Dependencies
-import { useState, useCallback, useEffect, useMemo, useRef } from "react";
+import { useState, useCallback, useEffect, useMemo } from "react";
 import { 
   PlusIcon, 
   MagnifyingGlassIcon, 
@@ -18,9 +21,7 @@ import {
   Card, 
   Input, 
   Select, 
-  Spinner,
   Box,
-  Skeleton
 } from "components/ui";
 import { roomApi, pgApi } from "server/api";
 import { useAuthContext } from "app/contexts/auth/context";
@@ -33,14 +34,13 @@ import { RoomCard } from "./RoomCard";
 export default function RoomsPage() {
   const { user: currentUser } = useAuthContext();
   const [assignment, setAssignment] = useState(null);
-  const [rooms, setRooms] = useState([]);
-  const [pgs, setPGs] = useState([]);
+  const { data: pgs, loading: loadingPGs, failed: pgFailed, reload: fetchPGs } = useList(pgApi.getAll);
   const [params, setParams] = useSearchParams();
   const propertyId = params.get("property");
   const selectedPGId = pgs.find((pg) => pg.id === propertyId)?.id ?? pgs[0]?.id;
-  const latest = useRef(0);
-  const [loading, setLoading] = useState(false);
-  const [loadingPGs, setLoadingPGs] = useState(true);
+  const getRooms = useCallback(() => roomApi.getByPgId(selectedPGId), [selectedPGId]);
+  const { data: rooms, loading, failed, reload: fetchRooms } = useList(selectedPGId ? getRooms : null);
+  const initialLoad = loadingPGs || (loading && !rooms.length);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingRoom, setEditingRoom] = useState(null);
   const [deleteRoom, setDeleteRoom] = useState(null);
@@ -49,53 +49,11 @@ export default function RoomsPage() {
   const [filterRoomType, setFilterRoomType] = useState("all");
   const [viewMode, setViewMode] = useState("grid"); // 'grid' or 'list'
 
-  const fetchPGs = useCallback(async () => {
-    try {
-      setLoadingPGs(true);
-      const response = await pgApi.getAll();
-      const pgsData = response.data || response;
-      setPGs(Array.isArray(pgsData) ? pgsData : []);
-    } catch (error) {
-      console.error("Failed to fetch PGs:", error);
-      setPGs([]);
-    } finally {
-      setLoadingPGs(false);
-    }
-  }, []);
-
-  const fetchRooms = useCallback(async () => {
-    const request = ++latest.current;
-    if (!selectedPGId) {
-      setRooms([]);
-      setLoading(false);
-      return;
-    }
-    try {
-      setLoading(true);
-      const response = await roomApi.getByPgId(selectedPGId);
-      if (request !== latest.current) return;
-      const roomsData = response.data || response;
-      setRooms(Array.isArray(roomsData) ? roomsData : []);
-    } catch (error) {
-      if (request !== latest.current) return;
-      console.error("Failed to fetch rooms:", error);
-      setRooms([]);
-    } finally {
-      if (request === latest.current) setLoading(false);
-    }
-  }, [selectedPGId]);
-
-  useEffect(() => {
-    fetchPGs();
-  }, [fetchPGs]);
-
   useEffect(() => {
     setSearchQuery("");
     setFilterStatus("all");
     setFilterRoomType("all");
-    setRooms([]);
-    fetchRooms();
-  }, [fetchRooms]);
+  }, [selectedPGId]);
 
   const handleCreate = () => {
     setEditingRoom(null);
@@ -194,7 +152,7 @@ export default function RoomsPage() {
           </div>
 
           {/* Statistics Cards */}
-          {rooms.length > 0 && (
+          {initialLoad ? <RoomStatsSkeleton /> : rooms.length > 0 && (
             <Box className="grid grid-cols-2 gap-3 lg:grid-cols-5 [&>*:first-child]:col-span-2 lg:[&>*:first-child]:col-span-1">
               <Card className="p-4">
                 <Box className="text-sm text-gray-600 dark:text-dark-300">Total rooms</Box>
@@ -230,9 +188,10 @@ export default function RoomsPage() {
           )}
 
           {/* Filters and Search */}
-          {pgs.length > 0 && (
+          {loadingPGs ? <RoomFiltersSkeleton /> : pgs.length > 0 && (
             <Card className="p-4">
               <div className="space-y-4">
+                {loading && !!rooms.length && <Refreshing />}
                 {/* PG Selector */}
                 <div className="w-full sm:max-w-xs">
                   <Select
@@ -310,24 +269,10 @@ export default function RoomsPage() {
           )}
 
           {/* Rooms Grid/List */}
-          {loadingPGs ? (
-            <Box className="flex items-center justify-center py-12">
-              <Spinner />
-            </Box>
-          ) : loading ? (
-            <Box className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {[1, 2, 3, 4].map((i) => (
-                <Card key={i} className="overflow-hidden">
-                  <Skeleton className="h-48 w-full" />
-                  <Box className="p-4 space-y-3">
-                    <Skeleton className="h-6 w-3/4" />
-                    <Skeleton className="h-4 w-full" />
-                    <Skeleton className="h-4 w-2/3" />
-                    <Skeleton className="h-2 w-full" />
-                  </Box>
-                </Card>
-              ))}
-            </Box>
+          {pgFailed || failed ? (
+            <LoadError subject={pgFailed ? "properties" : "rooms"} retry={pgFailed ? fetchPGs : fetchRooms} />
+          ) : initialLoad ? (
+            <RoomCardsSkeleton grid={viewMode === "grid"} />
           ) : filteredRooms.length === 0 ? (
             <Card className="p-5">
               <EmptyState>
@@ -335,7 +280,7 @@ export default function RoomsPage() {
                   ? searchQuery || filterStatus !== "all" || filterRoomType !== "all"
                     ? "No rooms match your filters"
                     : !canCreate ? "No rooms found" : "No rooms found. Create your first room to get started."
-                  : "Please select a PG to view rooms"
+                  : "No properties available. Add or assign a property to view rooms."
                 }
               </EmptyState>
             </Card>

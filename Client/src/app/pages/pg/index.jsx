@@ -1,7 +1,8 @@
+import { useList } from "hooks/useResource";
 import { Link } from "react-router";
 import { SearchableTable } from "components/shared/table/SearchableTable";
 // Import Dependencies
-import { useMemo, useState, useCallback, useEffect } from "react";
+import { useMemo, useState } from "react";
 import {
   useReactTable,
   getCoreRowModel,
@@ -23,29 +24,10 @@ import PGFormModal from "./PGFormModal";
 
 export default function PGPage() {
   const { user: currentUser } = useAuthContext();
-  const [pgs, setPGs] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const { data: pgs, loading, failed, reload: fetchPGs } = useList(pgApi.getAll);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingPG, setEditingPG] = useState(null);
   const [deletePG, setDeletePG] = useState(null);
-
-  const fetchPGs = useCallback(async () => {
-    try {
-      setLoading(true);
-      const response = await pgApi.getAll();
-      const pgsData = response.data || response;
-      setPGs(Array.isArray(pgsData) ? pgsData : []);
-    } catch (error) {
-      console.error("Failed to fetch PGs:", error);
-      setPGs([]);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchPGs();
-  }, [fetchPGs]);
 
   const handleCreate = () => {
     setEditingPG(null);
@@ -178,7 +160,7 @@ export default function PGPage() {
             )}
           </div>
 
-          <SearchableTable table={table} loading={loading} label="Search properties" empty="No PGs found" />
+          <SearchableTable subject="properties" retry={failed ? fetchPGs : undefined} table={table} loading={loading} label="Search properties" empty="No PGs found" />
         </div>
       </div>
 

@@ -7,6 +7,7 @@ import {
   Transition,
 } from "@headlessui/react";
 import {
+  ArrowPathIcon,
   EllipsisHorizontalIcon,
   EyeIcon,
   PencilIcon,
@@ -42,6 +43,7 @@ export function RowActions({ row, table }) {
   const [deleteError, setDeleteError] = useState(false);
 
   const user = row.original;
+  const loading = table.options.meta.loadingUser === user.id;
 
   const closeModal = () => {
     setDeleteModalOpen(false);
@@ -94,15 +96,19 @@ export function RowActions({ row, table }) {
   return (
     <>
       <div className="flex justify-center">
+        {loading && <span role="status" className="sr-only">Loading user details</span>}
         <Menu as="div" className="relative inline-block text-left">
           <MenuButton
             as={Button}
+            disabled={!!table.options.meta.loadingUser}
+            aria-busy={loading}
             variant="flat"
             isIcon
             aria-label={`Actions for ${user.email}`}
             className="size-9 rounded-full"
           >
-            <EllipsisHorizontalIcon className="size-4.5" />
+            {loading ? <ArrowPathIcon className="size-4.5 motion-safe:animate-spin" />
+              : <EllipsisHorizontalIcon className="size-4.5" />}
           </MenuButton>
           <Transition
             as={MenuItems}

@@ -1,7 +1,8 @@
+import { useList } from "hooks/useResource";
 import { useSearchParams } from "react-router";
 import { SearchableTable } from "components/shared/table/SearchableTable";
 // Import Dependencies
-import { useMemo, useState, useCallback, useEffect } from "react";
+import { useMemo, useState, useCallback } from "react";
 import {
   useReactTable,
   getCoreRowModel,
@@ -49,36 +50,16 @@ export default function ComplaintsPage() {
   const isPGAdmin = role === "pgadmin" || role === "2";
   const canCreate = role === "tenant" || role === "4";
 
-  const [complaints, setComplaints] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const pgId = currentUser?.pgId;
+  const getComplaints = useCallback(() => isPGAdmin
+    ? complaintApi.getByPgId(pgId) : complaintApi.getMyComplaints(), [isPGAdmin, pgId]);
+  const { data: complaints, loading, failed, reload: fetchComplaints } = useList(getComplaints);
   const [editing, setEditing] = useState(null);
   const [withdraw, setWithdraw] = useState(null);
   const [saving, setSaving] = useState(false);
   const [params, setParams] = useSearchParams();
   const isFormOpen = params.get("new") === "1" && ["Tenant", 4].includes(currentUser?.role);
   const setIsFormOpen = (open) => setParams(open ? { new: "1" } : {}, { replace: true });
-
-  const fetchComplaints = useCallback(async () => {
-    try {
-      setLoading(true);
-      const role = String(currentUser?.role || currentUser?.Role || "").toLowerCase();
-      const isPGAdmin = role === "pgadmin" || role === "2";
-      const response = isPGAdmin
-        ? await complaintApi.getByPgId(currentUser.pgId)
-        : await complaintApi.getMyComplaints();
-      const complaintsData = response.data || response;
-      setComplaints(Array.isArray(complaintsData) ? complaintsData : []);
-    } catch (error) {
-      console.error("Failed to fetch complaints:", error);
-      setComplaints([]);
-    } finally {
-      setLoading(false);
-    }
-  }, [currentUser]);
-
-  useEffect(() => {
-    fetchComplaints();
-  }, [fetchComplaints]);
 
   const handleCreate = () => {
     setIsFormOpen(true);
@@ -206,7 +187,7 @@ export default function ComplaintsPage() {
             )}
           </div>
 
-          <SearchableTable table={table} loading={loading} label="Search complaints" empty="No complaints found" />
+          <SearchableTable subject="complaints" retry={failed ? fetchComplaints : undefined} table={table} loading={loading} label="Search complaints" empty="No complaints found" />
         </div>
       </div>
 
