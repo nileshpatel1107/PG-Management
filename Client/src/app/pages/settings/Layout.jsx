@@ -1,24 +1,33 @@
-// Import Dependencies
-import { Outlet } from "react-router";
-
-// Local Imports
+import { NavLink, Outlet } from "react-router";
 import { Page } from "components/shared/Page";
-import { Header } from "app/layouts/MainLayout/Header";
-import { Sidebar } from "./Sidebar";
 import { Card } from "components/ui";
-
-// ----------------------------------------------------------------------
 
 export default function Settings() {
   return (
-    <Page title="Setting">
-      <Header />
-      <main className="main-content transition-content grid flex-1 grid-cols-1 place-content-start px-(--margin-x) py-6">
-        <Card className="h-full w-full p-4 sm:px-5 2xl:mx-auto 2xl:max-w-5xl">
-          <Outlet />
-        </Card>
-      </main>
-      <Sidebar />
+    <Page title="Settings">
+      <div className="transition-content w-full px-(--margin-x) py-6">
+        <div className="mx-auto max-w-5xl">
+          <h2 className="text-xl font-semibold text-gray-800 dark:text-dark-50">Settings</h2>
+          <nav aria-label="Settings" className="my-5 flex gap-2">
+            {["General", "Appearance"].map((label) => (
+              <NavLink
+                key={label}
+                to={label.toLowerCase()}
+                className={({ isActive }) =>
+                  `rounded-lg px-4 py-2 font-medium ${isActive
+                    ? "bg-primary-600 text-white"
+                    : "text-gray-600 hover:bg-gray-200 dark:text-dark-200 dark:hover:bg-dark-600"}`
+                }
+              >
+                {label}
+              </NavLink>
+            ))}
+          </nav>
+          <Card className="p-4 sm:p-6">
+            <Outlet />
+          </Card>
+        </div>
+      </div>
     </Page>
   );
 }
