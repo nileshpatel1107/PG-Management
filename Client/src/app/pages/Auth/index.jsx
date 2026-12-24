@@ -1,5 +1,5 @@
 // Import Dependencies
-import { Link, useNavigate, useSearchParams } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import { EnvelopeIcon, LockClosedIcon } from "@heroicons/react/24/outline";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { useForm } from "react-hook-form";
@@ -7,7 +7,7 @@ import { useEffect } from "react";
 
 // Local Imports
 import Logo from "assets/appLogo.svg?react";
-import { Button, Card, Checkbox, Input, InputErrorMsg } from "components/ui";
+import { Button, Card, Input, InputErrorMsg } from "components/ui";
 import { useAuthContext } from "app/contexts/auth/context";
 import { schema } from "./schema";
 import { Page } from "components/shared/Page";
@@ -18,17 +18,14 @@ import { HOME_PATH, REDIRECT_URL_KEY } from "constants/app.constant";
 export default function SignIn() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { login, errorMessage, isAuthenticated } = useAuthContext();
+  const { login, errorMessage, isAuthenticated, isLoading } = useAuthContext();
   const {
     register,
     handleSubmit,
     formState: { errors },
   } = useForm({
     resolver: yupResolver(schema),
-    defaultValues: {
-      email: "admin@pgms.com",
-      password: "Admin@123",
-    },
+    defaultValues: { email: "", password: "" },
   });
 
   // Redirect if already authenticated
@@ -40,12 +37,8 @@ export default function SignIn() {
   }, [isAuthenticated, navigate, searchParams]);
 
   const onSubmit = async (data) => {
-    await login({
-      email: data.email,
-      password: data.password,
-    });
-    
-    // Navigation will happen via useEffect when isAuthenticated changes
+    // The auth provider publishes the error for the inline message.
+    await login(data).catch(() => {});
   };
 
   return (
@@ -56,19 +49,19 @@ export default function SignIn() {
             <Logo className="mx-auto size-16" />
             <div className="mt-4">
               <h2 className="text-2xl font-semibold text-gray-600 dark:text-dark-100">
-                Welcome Back
+                PG Management
               </h2>
               <p className="text-gray-400 dark:text-dark-300">
-                Please sign in to continue
+                Sign in with your registered email
               </p>
             </div>
           </div>
           <Card className="mt-5 rounded-lg p-5 lg:p-7">
-            <form onSubmit={handleSubmit(onSubmit)} autoComplete="off">
+            <form onSubmit={handleSubmit(onSubmit)} >
               <div className="space-y-4">
                 <Input
                   label="Email"
-                  placeholder="Enter Email"
+                  autoComplete="username" placeholder="name@example.com"
                   type="email"
                   prefix={
                     <EnvelopeIcon
@@ -81,7 +74,7 @@ export default function SignIn() {
                 />
                 <Input
                   label="Password"
-                  placeholder="Enter Password"
+                  autoComplete="current-password" placeholder="Your password"
                   type="password"
                   prefix={
                     <LockClosedIcon
@@ -102,60 +95,14 @@ export default function SignIn() {
                 </InputErrorMsg>
               </div>
 
-              <div className="mt-4 flex items-center justify-between space-x-2">
-                <Checkbox label="Remember me" />
-                <a
-                  href="##"
-                  className="text-xs text-gray-400 transition-colors hover:text-gray-800 focus:text-gray-800 dark:text-dark-300 dark:hover:text-dark-100 dark:focus:text-dark-100"
-                >
-                  Forgot Password?
-                </a>
-              </div>
-
-              <Button type="submit" className="mt-5 w-full" color="primary">
-                Sign In
+              <Button disabled={isLoading} type="submit" className="mt-5 w-full" color="primary">
+                {isLoading ? "Signing in..." : "Sign in"}
               </Button>
             </form>
-            <div className="mt-4 text-center text-xs-plus">
-              <p className="line-clamp-1">
-                <span>Dont have Account?</span>{" "}
-                <Link
-                  className="text-primary-600 transition-colors hover:text-primary-800 dark:text-primary-400 dark:hover:text-primary-600"
-                  to="/pages/sign-up-v1"
-                >
-                  Create account
-                </Link>
-              </p>
-            </div>
-            <div className="my-7 flex items-center space-x-3 text-xs ">
-              <div className="h-px flex-1 bg-gray-200 dark:bg-dark-500"></div>
-              <p>OR</p>
-              <div className="h-px flex-1 bg-gray-200 dark:bg-dark-500"></div>
-            </div>
-            <div className="flex gap-4">
-              <Button className="h-10 flex-1 gap-3" variant="outlined">
-                <img
-                  className="size-5.5"
-                  src="/images/logos/google.svg"
-                  alt="logo"
-                />
-                <span>Google</span>
-              </Button>
-              <Button className="h-10 flex-1 gap-3" variant="outlined">
-                <img
-                  className="size-5.5"
-                  src="/images/logos/github.svg"
-                  alt="logo"
-                />
-                <span>Github</span>
-              </Button>
-            </div>
           </Card>
-          <div className="mt-8 flex justify-center text-xs text-gray-400 dark:text-dark-300">
-            <a href="##">Privacy Notice</a>
-            <div className="mx-2.5 my-0.5 w-px bg-gray-200 dark:bg-dark-500"></div>
-            <a href="##">Term of service</a>
-          </div>
+          <p className="mt-5 text-center text-sm text-gray-500 dark:text-dark-300">
+            Need access? Contact your property administrator.
+          </p>
         </div>
       </main>
     </Page>

@@ -1,4 +1,4 @@
-export const APP_NAME = "Tailux";
+export const APP_NAME = "PG Management";
 export const APP_KEY = "tailux";
 
 // Redirect Paths
