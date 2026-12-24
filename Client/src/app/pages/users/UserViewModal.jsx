@@ -24,11 +24,11 @@ export default function UserViewModal({ isOpen, onClose, user }) {
     1: { label: "Super Admin", color: "primary" },
     2: { label: "PG Admin", color: "info" },
     3: { label: "Staff", color: "success" },
-    4: { label: "Tenant", color: "warning" },
+    4: { label: "Student", color: "warning" },
   };
 
   const roleName = user.roleName || user.role;
-  const roleValue = user.roleValue || user.role_value;
+  const roleValue = user.roleValue || user.role_value || ["", "SuperAdmin", "PGAdmin", "Staff", "Tenant"].indexOf(roleName);
   const roleInfo = ROLE_VALUE_MAP[roleValue] || { label: roleName || "Unknown", color: "neutral" };
 
   const formatDate = (dateString) => {
@@ -93,7 +93,7 @@ export default function UserViewModal({ isOpen, onClose, user }) {
                 <label className="text-xs font-medium text-gray-500 dark:text-dark-300">
                   Email
                 </label>
-                <p className="mt-1 text-sm text-gray-800 dark:text-dark-100">
+                <p className="mt-1 wrap-anywhere text-sm text-gray-800 dark:text-dark-100">
                   {user.email || "N/A"}
                 </p>
               </div>
@@ -102,8 +102,8 @@ export default function UserViewModal({ isOpen, onClose, user }) {
                 <label className="text-xs font-medium text-gray-500 dark:text-dark-300">
                   Name
                 </label>
-                <p className="mt-1 text-sm text-gray-800 dark:text-dark-100">
-                  {user.name || user.email || "N/A"}
+                <p className="mt-1 wrap-anywhere text-sm text-gray-800 dark:text-dark-100">
+                  {user.fullName || user.name || user.email || "N/A"}
                 </p>
               </div>
 
@@ -132,12 +132,18 @@ export default function UserViewModal({ isOpen, onClose, user }) {
                 </div>
               </div>
 
+              {user.role === "Tenant" && (
+                <div className="rounded-xl bg-gray-100 p-4 dark:bg-dark-600">
+                  <p>{user.roomNumber ? `Room ${user.roomNumber} / Bed ${user.bedNumber || "unassigned"}` : "No room assigned"}</p>
+                  <p>Monthly rent: {user.monthlyRent == null ? "Not recorded" : new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(user.monthlyRent)}</p>
+                </div>
+              )}
               {user.pgId && (
                 <div>
                   <label className="text-xs font-medium text-gray-500 dark:text-dark-300">
                     PG ID
                   </label>
-                  <p className="mt-1 text-sm text-gray-800 dark:text-dark-100">
+                  <p className="mt-1 wrap-anywhere text-sm text-gray-800 dark:text-dark-100">
                     {user.pgId}
                   </p>
                 </div>
@@ -148,7 +154,7 @@ export default function UserViewModal({ isOpen, onClose, user }) {
                   <label className="text-xs font-medium text-gray-500 dark:text-dark-300">
                     Created At
                   </label>
-                  <p className="mt-1 text-sm text-gray-800 dark:text-dark-100">
+                  <p className="mt-1 wrap-anywhere text-sm text-gray-800 dark:text-dark-100">
                     {formatDate(user.createdAt)}
                   </p>
                 </div>
@@ -159,7 +165,7 @@ export default function UserViewModal({ isOpen, onClose, user }) {
                   <label className="text-xs font-medium text-gray-500 dark:text-dark-300">
                     Updated At
                   </label>
-                  <p className="mt-1 text-sm text-gray-800 dark:text-dark-100">
+                  <p className="mt-1 wrap-anywhere text-sm text-gray-800 dark:text-dark-100">
                     {formatDate(user.updatedAt)}
                   </p>
                 </div>

@@ -11,7 +11,7 @@ import {
   flexRender,
 } from "@tanstack/react-table";
 import clsx from "clsx";
-import { useState, useCallback, useEffect, useMemo } from "react";
+import { useState, useCallback, useEffect } from "react";
 
 // Local Imports
 import { Page } from "components/shared/Page";
@@ -92,14 +92,19 @@ export default function UsersPage() {
     setIsFormOpen(true);
   };
 
-  const handleEdit = (user) => {
-    setEditingUser(user);
-    setIsFormOpen(true);
-  };
-
-  const handleView = (user) => {
-    setViewingUser(user);
-    setIsViewOpen(true);
+  const loadDetails = async (user, edit) => {
+    try {
+      const { data } = await userApi.getById(user.id);
+      if (edit) {
+        setEditingUser(data);
+        setIsFormOpen(true);
+      } else {
+        setViewingUser(data);
+        setIsViewOpen(true);
+      }
+    } catch (error) {
+      alert(error.message || "Could not load this user.");
+    }
   };
 
   const handleFormSubmit = async () => {
@@ -125,6 +130,9 @@ export default function UsersPage() {
       viewType,
     },
     meta: {
+      canEdit: (account) => currentUser.id !== account.id &&
+        (currentUser.role === "SuperAdmin" || ["Staff", "Tenant"].includes(account.role)),
+      canArchive: (account) => currentUser.role === "SuperAdmin" && account.role !== "SuperAdmin",
       updateData: (rowIndex, columnId, value) => {
         // Skip page index reset until after next rerender
         skipAutoResetPageIndex();
@@ -155,8 +163,8 @@ export default function UsersPage() {
       },
       setTableSettings,
       setViewType,
-      onEdit: handleEdit,
-      onView: handleView,
+      onEdit: (user) => loadDetails(user, true),
+      onView: (user) => loadDetails(user, false),
       refreshData: fetchUsers,
     },
     filterFns: {
@@ -178,7 +186,7 @@ export default function UsersPage() {
     onColumnPinningChange: setColumnPinning,
 
     autoResetPageIndex,
-    enableRowSelection: true,
+    enableRowSelection: (row) => currentUser.role === "SuperAdmin" && row.original.role !== "SuperAdmin",
   });
 
   useDidUpdate(() => table.resetRowSelection(), [users]);
@@ -189,55 +197,7 @@ export default function UsersPage() {
 
   const WrapComponent = viewType === "list" ? Card : Box;
 
-  // Check if user can create - SuperAdmin (role_value 2) or PGAdmin can create users
-  // For now, allow any authenticated user to create (can be refined later with proper role checks)
-  const canCreate = useMemo(() => {
-    if (!currentUser) {
-      console.log("No current user found");
-      return false;
-    }
-    
-    // Log user object for debugging
-    console.log("Current user object:", currentUser);
-    
-    const role = currentUser.role;
-    const roleValue = currentUser.roleValue;
-    const roleId = currentUser.roleId;
-    
-    // Check multiple possible role properties
-    // SuperAdmin (role_value 2) or PGAdmin can create users
-    const isSuperAdmin = 
-      role === "SuperAdmin" || 
-      role === "Super Admin" ||
-      roleValue === 2 || 
-      roleValue === "2" ||
-      roleId === 2 ||
-      roleId === "2";
-      
-    const isPGAdmin = 
-      role === "PGAdmin" || 
-      role === "PG Admin" || 
-      roleValue === 3 || 
-      roleValue === "3" ||
-      roleId === 3 ||
-      roleId === "3";
-    
-    // For now, allow any authenticated user to see the button
-    // You can restrict this later: return isSuperAdmin || isPGAdmin;
-    const canCreateResult = !!currentUser; // Show for any authenticated user
-    
-    console.log("User create permission check:", { 
-      role, 
-      roleValue, 
-      roleId,
-      isSuperAdmin, 
-      isPGAdmin, 
-      canCreate: canCreateResult,
-      fullUser: currentUser
-    });
-    
-    return canCreateResult;
-  }, [currentUser]);
+  const canCreate = ["PGAdmin", "SuperAdmin"].includes(currentUser?.role);
 
   if (loading) {
     return (

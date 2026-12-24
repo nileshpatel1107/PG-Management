@@ -98,6 +98,26 @@ public class UsersController : ControllerBase
         }
     }
 
+    [HttpGet("{id:guid}")]
+    [Authorize(Roles = "SuperAdmin,PGAdmin")]
+    public async Task<ActionResult<ApiResponse<UserDto>>> GetUser(Guid id)
+    {
+        try
+        {
+            var user = await _userService.GetCurrentUserAsync(id);
+            if (!User.IsInRole("SuperAdmin") &&
+                (!Guid.TryParse(User.FindFirst("pgId")?.Value, out var pgId) ||
+                 user.PGId != pgId || user.Role == Role.SuperAdmin))
+                return Forbid();
+
+            return Ok(new ApiResponse<UserDto> { Success = true, Data = user });
+        }
+        catch (KeyNotFoundException)
+        {
+            return NotFound();
+        }
+    }
+
     [HttpGet]
     [Authorize(Roles = "SuperAdmin,PGAdmin")]
     public async Task<ActionResult<ApiResponse<IEnumerable<UserDto>>>> GetAllUsers()

@@ -240,7 +240,7 @@ public class UserService : IUserService
         if (currentUserRole == Role.PGAdmin)
         {
             // PGAdmin can only update users in their PG
-            if (user.PGId != currentUserPGId)
+            if (!currentUserPGId.HasValue || user.PGId != currentUserPGId || user.Role is Role.SuperAdmin or Role.PGAdmin)
             {
                 throw new UnauthorizedAccessException("You can only update users in your PG");
             }
@@ -253,6 +253,46 @@ public class UserService : IUserService
         else if (currentUserRole != Role.SuperAdmin)
         {
             throw new UnauthorizedAccessException("You do not have permission to update users");
+        }
+
+        if (request.Role.HasValue && request.Role != user.Role &&
+            (user.Role == Role.Tenant || request.Role == Role.Tenant))
+            throw new InvalidOperationException("Student accounts must keep their student role.");
+
+        if (request.Student is { } details)
+        {
+            if (user.Role != Role.Tenant || !user.PGId.HasValue)
+                throw new InvalidOperationException("This account is not a student.");
+            var tenant = (await _unitOfWork.Tenants.FindAsync(t => t.UserId == userId)).SingleOrDefault()
+                ?? throw new KeyNotFoundException("Student record not found");
+            if (tenant.RoomNumber != details.RoomNumber || tenant.BedNumber != details.BedNumber)
+            {
+                if (tenant.BedId.HasValue)
+                    throw new InvalidOperationException("This assignment is linked to a physical bed and cannot be moved here.");
+                await RoomBeds.ValidateAssignmentAsync(_unitOfWork, tenant.PGId, details.RoomNumber, details.BedNumber);
+            }
+            if (details.MonthlyRent < 0) throw new InvalidOperationException("Rent cannot be negative.");
+            user.FullName = details.FullName;
+            user.Phone = details.Phone;
+            user.Address = details.Address;
+            tenant.JoinDate = details.JoinDate.HasValue ? NormalizeUtc(details.JoinDate.Value) : tenant.JoinDate;
+            tenant.DateOfBirth = details.DateOfBirth.HasValue ? NormalizeUtc(details.DateOfBirth.Value) : null;
+            tenant.FullName = details.FullName;
+            tenant.Phone = details.Phone;
+            tenant.Address = details.Address;
+            tenant.RoomNumber = details.RoomNumber;
+            tenant.BedNumber = details.BedNumber;
+            tenant.MonthlyRent = details.MonthlyRent;
+            tenant.DocumentType = details.DocumentType;
+            tenant.DocumentNumber = details.DocumentNumber;
+            tenant.DocumentUrl = details.DocumentUrl;
+            tenant.GuardianName = details.GuardianName;
+            tenant.GuardianPhone = details.GuardianPhone;
+            tenant.GuardianRelation = details.GuardianRelation;
+            tenant.EmergencyContactName = details.EmergencyContactName;
+            tenant.EmergencyContactPhone = details.EmergencyContactPhone;
+            tenant.EmergencyContactRelation = details.EmergencyContactRelation;
+            tenant.FamilyDetails = details.FamilyDetails;
         }
 
         // Update fields
@@ -273,7 +313,15 @@ public class UserService : IUserService
 
         if (request.PGId.HasValue)
         {
-            user.PGId = request.PGId;
+            if (user.Role != Role.PGAdmin || currentUserRole != Role.SuperAdmin)
+                throw new InvalidOperationException("Only PG administrators can be assigned a property here.");
+            var pg = await _unitOfWork.PGs.GetByIdAsync(request.PGId.Value)
+                ?? throw new KeyNotFoundException("Property not found");
+            if (user.PGId != request.PGId)
+            {
+                pg.OwnerId = user.Id;
+                user.PGId = request.PGId;
+            }
         }
 
         if (request.IsActive.HasValue)
@@ -307,7 +355,22 @@ public class UserService : IUserService
             throw new InvalidOperationException("Cannot delete SuperAdmin user");
         }
 
-        await _unitOfWork.Users.DeleteAsync(user);
+        // Keep the user and related history. Exclude the tenancy from bed availability.
+        user.IsDeleted = true;
+        user.IsActive = false;
+        var now = DateTime.UtcNow;
+        foreach (var tenant in await _unitOfWork.Tenants.FindAsync(t => t.UserId == userId))
+        {
+            tenant.IsDeleted = true;
+            tenant.ExitDate ??= now;
+            if (tenant.BedId is Guid bedId && await _unitOfWork.Beds.GetByIdAsync(bedId) is Bed bed)
+                bed.IsOccupied = false;
+        }
+        foreach (var token in await _unitOfWork.RefreshTokens.FindAsync(t => t.UserId == userId && !t.IsRevoked))
+        {
+            token.IsRevoked = true;
+            token.RevokedAt = now;
+        }
         await _unitOfWork.SaveChangesAsync();
     }
 }

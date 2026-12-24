@@ -17,6 +17,8 @@ public class CreateUserRequestValidator : AbstractValidator<CreateUserRequest>
             .MinimumLength(6).WithMessage("Password must be at least 6 characters")
             .MaximumLength(100).WithMessage("Password must not exceed 100 characters");
 
+        RuleFor(x => x.MonthlyRent).GreaterThanOrEqualTo(0);
+
         RuleFor(x => x.Role)
             .IsInEnum().WithMessage("Invalid role");
     }

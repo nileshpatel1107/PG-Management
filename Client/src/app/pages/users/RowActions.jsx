@@ -25,13 +25,13 @@ import { userApi } from "server/api";
 
 const confirmMessages = {
   pending: {
-    title: "Delete User",
+    title: "Archive user",
     description:
-      "Are you sure you want to delete this user? Once deleted, it cannot be restored.",
-    actionText: "Delete",
+      "This closes the account and releases any assigned bed. The record will be kept.",
+    actionText: "Archive",
   },
   success: {
-    title: "User Deleted",
+    title: "User archived",
   },
 };
 
@@ -99,19 +99,21 @@ export function RowActions({ row, table }) {
             as={Button}
             variant="flat"
             isIcon
-            className="size-7 rounded-full"
+            aria-label={`Actions for ${user.email}`}
+            className="size-9 rounded-full"
           >
             <EllipsisHorizontalIcon className="size-4.5" />
           </MenuButton>
           <Transition
             as={MenuItems}
+            anchor="bottom end"
             enter="transition ease-out"
             enterFrom="opacity-0 translate-y-2"
             enterTo="opacity-100 translate-y-0"
             leave="transition ease-in"
             leaveFrom="opacity-100 translate-y-0"
             leaveTo="opacity-0 translate-y-2"
-            className="absolute z-100 mt-1.5 min-w-[10rem] rounded-lg border border-gray-300 bg-white py-1 shadow-lg shadow-gray-200/50 outline-hidden focus-visible:outline-hidden dark:border-dark-500 dark:bg-dark-750 dark:shadow-none ltr:right-0 rtl:left-0"
+            className="z-100 mt-1.5 min-w-[10rem] rounded-lg border border-gray-300 bg-white py-1 shadow-lg shadow-gray-200/50 outline-hidden focus-visible:outline-hidden dark:border-dark-500 dark:bg-dark-750 dark:shadow-none"
           >
             <MenuItem>
               {({ focus }) => (
@@ -128,6 +130,7 @@ export function RowActions({ row, table }) {
                 </button>
               )}
             </MenuItem>
+            {table.options.meta.canEdit(user) && (
             <MenuItem>
               {({ focus }) => (
                 <button
@@ -143,6 +146,8 @@ export function RowActions({ row, table }) {
                 </button>
               )}
             </MenuItem>
+            )}
+            {table.options.meta.canArchive(user) && (
             <MenuItem>
               {({ focus }) => (
                 <button
@@ -153,10 +158,11 @@ export function RowActions({ row, table }) {
                   )}
                 >
                   <TrashIcon className="size-4.5 stroke-1" />
-                  <span>Delete</span>
+                  <span>Archive</span>
                 </button>
               )}
             </MenuItem>
+            )}
           </Transition>
         </Menu>
       </div>

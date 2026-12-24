@@ -18,6 +18,8 @@ export const userApi = {
    * Get all users
    * @returns {Promise<Object>} List of users
    */
+  getById: async (id) => (await http.get(`/users/${id}`)).data,
+
   getAll: async () => {
     const response = await http.get("/users");
     return response.data;

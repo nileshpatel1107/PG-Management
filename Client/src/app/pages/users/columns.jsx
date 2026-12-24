@@ -17,7 +17,7 @@ export const columns = [
     label: "Status",
     cell: StatusCell,
   }),
-  columnHelper.accessor((row) => row.name || row.email || "Unknown", {
+  columnHelper.accessor((row) => row.fullName || row.name || row.email || "Unknown", {
     id: "name",
     header: "Name",
     label: "Name",

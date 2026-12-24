@@ -75,61 +75,12 @@ export default function UserFormModal({
           rolesList = response.data.data;
         }
         
-        console.log("API Response:", response);
-        console.log("Fetched roles list:", rolesList);
-        console.log("Current user:", currentUser);
-        
-        // Filter roles based on current user role
-        // Role values: SuperAdmin = 1, PGAdmin = 2, Staff = 3, Tenant = 4
-        let filteredRoles = [];
-        
-        const userRole = currentUser?.role;
-        const userRoleValue = currentUser?.roleValue;
-        
-        console.log("User role check:", { userRole, userRoleValue, typeOfRole: typeof userRole });
-        
-        // Check if user is SuperAdmin (roleValue 1 or role "SuperAdmin")
-        // Handle both numeric and string values
-        const isSuperAdmin = 
-          userRole === "SuperAdmin" || 
-          userRole === 1 || 
-          userRole === "1" ||
-          userRoleValue === 1 || 
-          userRoleValue === "1";
-        
-        // Check if user is PGAdmin (roleValue 2 or role "PGAdmin")
-        // Handle both numeric and string values
-        const isPGAdmin = 
-          userRole === "PGAdmin" || 
-          userRole === "PG Admin" ||
-          userRole === 2 ||
-          userRole === "2" ||
-          userRoleValue === 2 || 
-          userRoleValue === "2";
-        
-        console.log("Role checks:", { isSuperAdmin, isPGAdmin });
-        
-        if (isSuperAdmin) {
-          // SuperAdmin can create other SuperAdmins and PGAdmins.
-          filteredRoles = rolesList.filter(role => {
-            // Database uses snake_case: role_value, is_active
-            const roleValue = role.role_value || role.roleValue;
-            const isActive = role.is_active !== undefined ? role.is_active : (role.isActive !== undefined ? role.isActive : true);
-            return isActive && (roleValue === 1 || roleValue === 2);
-          });
-        } else if (isPGAdmin) {
-          // PGAdmin (2) can create: Staff (3), Tenant (4)
-          filteredRoles = rolesList.filter(role => {
-            // Database uses snake_case: role_value, is_active
-            const roleValue = role.role_value || role.roleValue;
-            const isActive = role.is_active !== undefined ? role.is_active : (role.isActive !== undefined ? role.isActive : true);
-            return isActive && (roleValue === 3 || roleValue === 4); // Staff and Tenant
-          });
-        } else {
-          filteredRoles = [];
-        }
-        
-        console.log("Filtered roles:", filteredRoles);
+        const allowed = currentUser?.role === "SuperAdmin" ? [1, 2] : [3, 4];
+        const filteredRoles = rolesList.filter((role) => {
+          const value = Number(role.role_value ?? role.roleValue);
+          const active = role.is_active ?? role.isActive ?? true;
+          return active && (allowed.includes(value) || (isEdit && role.name === user.role));
+        });
         setRoles(filteredRoles);
       } catch (error) {
         console.error("Failed to fetch roles:", error);
@@ -143,7 +94,7 @@ export default function UserFormModal({
     if (isOpen) {
       fetchRoles();
     }
-  }, [isOpen, currentUser]);
+  }, [isOpen, currentUser, isEdit, user]);
 
   useEffect(() => {
     const fetchPGs = async () => {
@@ -195,27 +146,27 @@ export default function UserFormModal({
     defaultValues: {
       email: user?.email || "",
       password: "",
-      roleValue: assignment ? 4 : user?.roleValue || user?.role || "",
+      roleValue: assignment ? 4 : user?.roleValue || (user ? ["", "SuperAdmin", "PGAdmin", "Staff", "Tenant"].indexOf(user.role) : ""),
       isActive: user?.isActive ?? true,
       pgId: user?.pgId || "",
-      fullName: "",
-      phone: "",
-      dateOfBirth: "",
-      address: "",
-      monthlyRent: assignment?.room.price ?? "",
-      roomNumber: assignment?.room.roomNumber ?? "",
-      bedNumber: assignment?.bed ?? "",
-      joinDate: "",
-      documentType: "",
-      documentNumber: "",
-      documentUrl: "",
-      guardianName: "",
-      guardianPhone: "",
-      guardianRelation: "",
-      emergencyContactName: "",
-      emergencyContactPhone: "",
-      emergencyContactRelation: "",
-      familyDetails: "",
+      fullName: user?.fullName ?? "",
+      phone: user?.phone ?? "",
+      dateOfBirth: user?.dateOfBirth?.slice(0, 10) ?? "",
+      address: user?.address ?? "",
+      monthlyRent: assignment?.room.price ?? user?.monthlyRent ?? "",
+      roomNumber: assignment?.room.roomNumber ?? user?.roomNumber ?? "",
+      bedNumber: assignment?.bed ?? user?.bedNumber ?? "",
+      joinDate: user?.joinDate?.slice(0, 10) ?? "",
+      documentType: user?.documentType ?? "",
+      documentNumber: user?.documentNumber ?? "",
+      documentUrl: user?.documentUrl ?? "",
+      guardianName: user?.guardianName ?? "",
+      guardianPhone: user?.guardianPhone ?? "",
+      guardianRelation: user?.guardianRelation ?? "",
+      emergencyContactName: user?.emergencyContactName ?? "",
+      emergencyContactPhone: user?.emergencyContactPhone ?? "",
+      emergencyContactRelation: user?.emergencyContactRelation ?? "",
+      familyDetails: user?.familyDetails ?? "",
     },
     context: { isEdit },
   });
@@ -224,7 +175,8 @@ export default function UserFormModal({
   const roomNumber = watch("roomNumber");
   const selectedRoom = rooms.find((room) => room.roomNumber === roomNumber);
   const bedNumber = watch("bedNumber");
-  const needsBed = !isEdit && Number(selectedRole) === 4 && !!roomNumber &&
+  const sameBed = isEdit && roomNumber === user.roomNumber && bedNumber === user.bedNumber;
+  const needsBed = !sameBed && Number(selectedRole) === 4 && !!roomNumber &&
     (!bedNumber || !selectedRoom || selectedRoom.isAvailable === false ||
       Number(bedNumber.slice(1)) > selectedRoom.capacity ||
       (selectedRoom.occupiedBeds > 0 && (!selectedRoom.occupiedBedNumbers ||
@@ -232,7 +184,7 @@ export default function UserFormModal({
 
   useEffect(() => {
     const fetchRooms = async () => {
-      const pgId = currentUser?.pgId;
+      const pgId = user?.pgId ?? currentUser?.pgId;
       if (!isOpen || Number(selectedRole) !== 4 || !pgId) {
         setRooms([]);
         return;
@@ -241,7 +193,12 @@ export default function UserFormModal({
         setLoadingRooms(true);
         const response = await roomApi.getByPgId(pgId);
         const data = response?.data || response;
-        setRooms(Array.isArray(data) ? data : []);
+        setRooms(Array.isArray(data) ? data.map((room) => {
+          if (room.roomNumber !== user?.roomNumber || !room.occupiedBedNumbers) return room;
+          const own = Number(user.bedNumber?.replace(/^B/i, ""));
+          const otherBeds = room.occupiedBedNumbers.filter((n) => n !== own);
+          return { ...room, occupiedBedNumbers: otherBeds, occupiedBeds: otherBeds.length };
+        }) : []);
       } catch (error) {
         console.error("Failed to fetch rooms:", error);
         setRooms([]);
@@ -251,7 +208,7 @@ export default function UserFormModal({
     };
 
     fetchRooms();
-  }, [isOpen, currentUser?.pgId, selectedRole, watch]);
+  }, [isOpen, currentUser?.pgId, selectedRole, user]);
 
   // Update form when roles are loaded (only for new users, not editing)
   // Don't auto-select a role - let user choose
@@ -300,12 +257,12 @@ export default function UserFormModal({
 
       if (needsBed) throw new Error("Choose an available bed.");
       if (roleValue === 4) {
-        Object.assign(userData, {
+        const student = {
           fullName: data.fullName?.trim() || null,
           phone: data.phone?.trim() || null,
           dateOfBirth: data.dateOfBirth || null,
           address: data.address?.trim() || null,
-          monthlyRent: data.monthlyRent ? Number(data.monthlyRent) : null,
+          monthlyRent: data.monthlyRent !== "" ? Number(data.monthlyRent) : null,
           roomNumber: data.roomNumber?.trim() || null,
           bedNumber: data.bedNumber?.trim() || null,
           joinDate: data.joinDate || null,
@@ -319,7 +276,9 @@ export default function UserFormModal({
           emergencyContactPhone: data.emergencyContactPhone?.trim() || null,
           emergencyContactRelation: data.emergencyContactRelation?.trim() || null,
           familyDetails: data.familyDetails?.trim() || null,
-        });
+        };
+        if (isEdit) userData.student = student;
+        else Object.assign(userData, student);
       }
 
       if (!isEdit && data.password) {
@@ -413,7 +372,7 @@ export default function UserFormModal({
                 isIcon
                 onClick={handleClose}
                 disabled={loading}
-                className="size-6 rounded-full"
+                aria-label="Close user form" className="size-9 rounded-full"
               >
                 <XMarkIcon className="size-4.5" />
               </Button>
@@ -439,7 +398,7 @@ export default function UserFormModal({
                   placeholder="Enter email"
                   {...register("email")}
                   error={errors?.email?.message}
-                  disabled={isEdit || loading}
+                  disabled={loading}
                 />
 
                 {!isEdit && (
@@ -460,7 +419,7 @@ export default function UserFormModal({
                   onChange={(event) => setValue("roleValue", Number(event.target.value))}
                   error={errors?.roleValue?.message}
                   disabled={
-                    !!assignment || (isEdit && currentUser?.role !== "SuperAdmin") || loading || loadingRoles
+                    !!assignment || isEdit || loading || loadingRoles
                   }
                 />
 
@@ -493,8 +452,7 @@ export default function UserFormModal({
                       </div>
                     </div>
 
-                    {!isEdit && (
-                      <div className="space-y-3">
+                    <div className="space-y-3">
                         <h4 className="font-medium text-gray-800 dark:text-dark-100">Room and bed</h4>
                         <div className="grid gap-3 sm:grid-cols-2">
                           <Select
@@ -515,7 +473,7 @@ export default function UserFormModal({
                             }}
                             disabled={loading || loadingRooms}
                           />
-                          <Input label="Monthly rent (INR)" type="number" placeholder="Amount" {...register("monthlyRent")} disabled={loading} />
+                          <Input label="Monthly rent (INR)" type="number" min="0" step="0.01" placeholder="Amount" {...register("monthlyRent")} disabled={loading} />
                         </div>
                         {selectedRoom && (
                           <BedMap
@@ -527,8 +485,7 @@ export default function UserFormModal({
                             disabled={loading}
                           />
                         )}
-                      </div>
-                    )}
+                    </div>
                     <div>
                       <h4 className="font-medium text-gray-800 dark:text-dark-100">Identity Document</h4>
                     </div>

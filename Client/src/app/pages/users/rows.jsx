@@ -12,41 +12,11 @@ import { userApi } from "server/api";
 
 // ----------------------------------------------------------------------
 
-// Map role values to labels and colors
-const ROLE_VALUE_MAP = {
-  1: { label: "Super Admin", color: "primary" },
-  2: { label: "Super Admin", color: "primary" },
-  3: { label: "PG Admin", color: "info" },
-  4: { label: "Staff", color: "success" },
-  5: { label: "Tenant", color: "warning" },
-};
-
-const ROLE_LABELS = {
-  SuperAdmin: "Super Admin",
-  "Super Admin": "Super Admin",
-  PGAdmin: "PG Admin",
-  "PG Admin": "PG Admin",
-  Staff: "Staff",
-  Tenant: "Tenant",
-  1: "Super Admin",
-  2: "Super Admin",
-  3: "PG Admin",
-  4: "Staff",
-  5: "Tenant",
-};
-
-const ROLE_COLORS = {
-  SuperAdmin: "primary",
-  "Super Admin": "primary",
-  PGAdmin: "info",
-  "PG Admin": "info",
-  Staff: "success",
-  Tenant: "warning",
-  1: "primary",
-  2: "primary",
-  3: "info",
-  4: "success",
-  5: "warning",
+const roles = {
+  SuperAdmin: ["Super Admin", "primary"],
+  PGAdmin: ["PG Admin", "info"],
+  Staff: ["Staff", "success"],
+  Tenant: ["Student", "warning"],
 };
 
 export function NameCell({ row, getValue, column, table }) {
@@ -76,7 +46,7 @@ export function NameCell({ row, getValue, column, table }) {
             }}
             src={user.avatar}
             initialColor="auto"
-            name={user.email || user.name || "User"}
+            name={user.fullName || user.email || user.name || "User"}
           />
         </SwapOff>
       </Swap>
@@ -90,38 +60,15 @@ export function NameCell({ row, getValue, column, table }) {
   );
 }
 
-export function RoleCell({ getValue, row }) {
-  const val = getValue();
-  const user = row?.original;
-  
-  // Try to get role name from user object first, then fallback to value
-  const roleName = user?.roleName || user?.role || val;
-  const roleValue = user?.roleValue || user?.roleValue || val;
-  
-  // Map role value to label and color
-  let roleLabel = ROLE_LABELS[roleName] || ROLE_LABELS[roleValue] || ROLE_VALUE_MAP[roleValue]?.label;
-  let roleColor = ROLE_COLORS[roleName] || ROLE_COLORS[roleValue] || ROLE_VALUE_MAP[roleValue]?.color;
-  
-  // If still no match, try to convert number to string
-  if (!roleLabel && typeof val === 'number') {
-    roleLabel = ROLE_VALUE_MAP[val]?.label || `Role ${val}`;
-    roleColor = ROLE_VALUE_MAP[val]?.color || "neutral";
-  } else if (!roleLabel) {
-    roleLabel = String(val || "Unknown");
-    roleColor = "neutral";
-  }
-
-  return (
-    <Badge color={roleColor || "neutral"} variant="outlined">
-      {roleLabel}
-    </Badge>
-  );
+export function RoleCell({ getValue }) {
+  const [label, color] = roles[getValue()] ?? [getValue(), "neutral"];
+  return <Badge color={color} variant="outlined">{label}</Badge>;
 }
 
 export function StatusCell({
   getValue,
   row: { index, original },
-  column: { id },
+
   table,
 }) {
   const val = getValue();
@@ -131,9 +78,9 @@ export function StatusCell({
     setLoading(true);
     try {
       await userApi.update(original.id, { isActive: checked });
-      table.options.meta?.updateData(index, id, checked);
+      table.options.meta?.updateData(index, "isActive", checked);
     } catch (error) {
-      console.error("Failed to update user status:", error);
+      alert(error.message || "Could not change account status.");
     } finally {
       setLoading(false);
     }
@@ -142,6 +89,8 @@ export function StatusCell({
   return (
     <StyledSwitch
       className="mx-auto"
+      aria-label={`Active account for ${original.email}`}
+      disabled={!table.options.meta.canEdit(original) || loading}
       checked={val}
       onChange={onChange}
       loading={loading}

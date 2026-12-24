@@ -13,7 +13,7 @@ const roleOptions = [
   { value: "SuperAdmin", label: "Super Admin" },
   { value: "PGAdmin", label: "PG Admin" },
   { value: "Staff", label: "Staff" },
-  { value: "Tenant", label: "Tenant" },
+  { value: "Tenant", label: "Student" },
 ];
 
 export function RoleFilter({ column }) {
@@ -28,7 +28,7 @@ export function RoleFilter({ column }) {
         <Button
           key={option.value}
           data-tab-item
-          onClick={() => column.setFilterValue(option.value === "All" ? "" : option.value)}
+          onClick={() => column.setFilterValue(option.value || undefined)}
           className={clsx(
             "shrink-0 whitespace-nowrap rounded-sm px-2.5 py-1 font-medium",
             selectedValue === option.value ||
