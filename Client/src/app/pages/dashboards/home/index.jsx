@@ -1,3 +1,4 @@
+import { Welcome } from "./Welcome";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Chart from "react-apexcharts";
 import {
@@ -71,18 +72,9 @@ function StudentDashboard() {
     <Page title="Student Dashboard">
       <div className="transition-content w-full px-(--margin-x) pt-5 lg:pt-6">
         <div className="min-w-0 space-y-5">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <p className="text-sm font-medium text-primary-600 dark:text-primary-400">Student Portal</p>
-              <h2 className="mt-1 text-xl font-medium tracking-wide text-gray-800 dark:text-dark-50 lg:text-2xl">
-                Welcome, {studentName}
-              </h2>
-              <p className="mt-1 text-sm text-gray-500 dark:text-dark-300">
-                Your accommodation overview and requests
-              </p>
-            </div>
-            <Button component={Link} to="/complaints/my" color="primary" size="sm">Raise Request</Button>
-          </div>
+          <Welcome student label="Student Portal" title={`Welcome, ${studentName}`} description="Your accommodation overview and requests">
+            <Button component={Link} to="/complaints/my" unstyled className="rounded-lg bg-white px-4 py-2 font-medium text-indigo-800 hover:bg-indigo-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">Raise Request</Button>
+          </Welcome>
 
           <Card className="overflow-hidden">
             <div className="bg-primary-600 p-5 text-white dark:bg-primary-700 sm:p-6">
@@ -105,13 +97,13 @@ function StudentDashboard() {
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             {[
-              [CalendarDaysIcon, "Move-in Date", "Contact admin", "primary"],
-              [BanknotesIcon, "Monthly Rent", "Not assigned", "teal"],
-              [WrenchScrewdriverIcon, "Open Requests", "View complaints", "amber"],
+              [CalendarDaysIcon, "Move-in Date", "Contact admin", "bg-primary-50 text-primary-600 dark:bg-primary-500/15 dark:text-primary-400"],
+              [BanknotesIcon, "Monthly Rent", "Not assigned", "bg-teal-50 text-teal-600 dark:bg-teal-500/15 dark:text-teal-400"],
+              [WrenchScrewdriverIcon, "Open Requests", "View complaints", "bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400"],
             ].map(([Icon, label, value, color]) => (
               <Card key={label} className="p-5">
                 <div className="flex items-center gap-3">
-                  <div className={`grid size-11 place-items-center rounded-xl bg-${color}-50 text-${color}-600 dark:bg-${color}-500/15 dark:text-${color}-400`}>
+                  <div className={`grid size-11 place-items-center rounded-xl ${color}`}>
                     <Icon className="size-6" />
                   </div>
                   <div>
@@ -305,166 +297,18 @@ function DashboardHome() {
     );
   }
 
-  void StudentDashboard;
-
-  function StudentDashboard() {
-    const { user: currentUser } = useAuthContext();
-    const [assignedPG, setAssignedPG] = useState(null);
-    const [loading, setLoading] = useState(true);
-
-    useEffect(() => {
-      const loadAssignedPG = async () => {
-        try {
-          setLoading(true);
-          const pgId = currentUser?.pgId;
-          if (!pgId) {
-            setAssignedPG(null);
-            return;
-          }
-          const response = await pgApi.getById(pgId);
-          setAssignedPG(response?.data || response);
-        } catch (error) {
-          console.error("Failed to load student property:", error);
-          setAssignedPG(null);
-        } finally {
-          setLoading(false);
-        }
-      };
-
-      loadAssignedPG();
-    }, [currentUser?.pgId]);
-
-    if (loading) {
-      return (
-        <Page title="Student Dashboard">
-          <div className="flex min-h-96 items-center justify-center">
-            <Spinner />
-          </div>
-        </Page>
-      );
-    }
-
-    const studentName = currentUser?.email?.split("@")[0] || "Student";
-
-    return (
-      <Page title="Student Dashboard">
-        <div className="transition-content w-full px-(--margin-x) pt-5 lg:pt-6">
-          <div className="min-w-0 space-y-5">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-              <div>
-                <p className="text-sm font-medium text-primary-600 dark:text-primary-400">Student Portal</p>
-                <h2 className="mt-1 text-xl font-medium tracking-wide text-gray-800 dark:text-dark-50 lg:text-2xl">
-                  Welcome, {studentName}
-                </h2>
-                <p className="mt-1 text-sm text-gray-500 dark:text-dark-300">
-                  Your accommodation overview and requests
-                </p>
-              </div>
-              <Button component={Link} to="/complaints/my" color="primary" size="sm">
-                Raise Request
-              </Button>
-            </div>
-
-            <Card className="overflow-hidden">
-              <div className="bg-primary-600 p-5 text-white dark:bg-primary-700 sm:p-6">
-                <p className="text-sm text-primary-100">Your PG</p>
-                <h3 className="mt-1 text-2xl font-semibold">{assignedPG?.name || "PG not assigned"}</h3>
-                <div className="mt-3 flex items-center gap-2 text-sm text-primary-100">
-                  <MapPinIcon className="size-4" />
-                  <span>{assignedPG?.address || "Contact your PG administrator"}</span>
-                </div>
-              </div>
-              <div className="grid gap-px bg-gray-150 dark:bg-dark-500 sm:grid-cols-3">
-                {[
-                  ["Room", "Assigned on request"],
-                  ["Bed", "Assigned on request"],
-                  ["Status", "Active"],
-                ].map(([label, value]) => (
-                  <div key={label} className="bg-white p-5 dark:bg-dark-700">
-                    <p className="text-xs uppercase tracking-wide text-gray-500 dark:text-dark-300">{label}</p>
-                    <p className="mt-2 font-medium text-gray-800 dark:text-dark-100">{value}</p>
-                  </div>
-                ))}
-              </div>
-            </Card>
-
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-              <Card className="p-5">
-                <div className="flex items-center gap-3">
-                  <div className="grid size-11 place-items-center rounded-xl bg-primary-50 text-primary-600 dark:bg-primary-500/15 dark:text-primary-400">
-                    <CalendarDaysIcon className="size-6" />
-                  </div>
-                  <div>
-                    <p className="text-sm text-gray-500 dark:text-dark-300">Move-in Date</p>
-                    <p className="font-medium text-gray-800 dark:text-dark-100">Contact admin</p>
-                  </div>
-                </div>
-              </Card>
-              <Card className="p-5">
-                <div className="flex items-center gap-3">
-                  <div className="grid size-11 place-items-center rounded-xl bg-teal-50 text-teal-600 dark:bg-teal-500/15 dark:text-teal-400">
-                    <BanknotesIcon className="size-6" />
-                  </div>
-                  <div>
-                    <p className="text-sm text-gray-500 dark:text-dark-300">Monthly Rent</p>
-                    <p className="font-medium text-gray-800 dark:text-dark-100">Not assigned</p>
-                  </div>
-                </div>
-              </Card>
-              <Card className="p-5">
-                <div className="flex items-center gap-3">
-                  <div className="grid size-11 place-items-center rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400">
-                    <WrenchScrewdriverIcon className="size-6" />
-                  </div>
-                  <div>
-                    <p className="text-sm text-gray-500 dark:text-dark-300">Open Requests</p>
-                    <p className="font-medium text-gray-800 dark:text-dark-100">View complaints</p>
-                  </div>
-                </div>
-              </Card>
-            </div>
-
-            <Card className="p-5">
-              <h3 className="font-medium text-gray-800 dark:text-dark-100">Quick Actions</h3>
-              <div className="mt-4 grid gap-3 sm:grid-cols-3">
-                <Button component={Link} to="/complaints/my" variant="outlined">My Complaints</Button>
-                <Button component={Link} to="/rooms" variant="outlined" disabled>PG Rooms</Button>
-                <Button component={Link} to="/settings/general" variant="outlined">My Profile</Button>
-              </div>
-            </Card>
-          </div>
-        </div>
-      </Page>
-    );
-  }
-
   return (
     <Page title="Analytics Dashboard">
       <div className="transition-content w-full px-(--margin-x) pt-5 lg:pt-6">
         <div className="min-w-0 space-y-5">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <p className="text-sm font-medium text-primary-600 dark:text-primary-400">
-                {isPGAdmin ? "PG Admin Workspace" : isSuperAdmin ? "SuperAdmin Console" : "Operations Dashboard"}
-              </p>
-              <h2 className="mt-1 text-xl font-medium tracking-wide text-gray-800 dark:text-dark-50 lg:text-2xl">
-                {isPGAdmin ? "Property Analytics" : "Analytics Overview"}
-              </h2>
-              <p className="mt-1 text-sm text-gray-500 dark:text-dark-300">
-                {isPGAdmin
-                  ? `${pgs.map((pg) => pg.name).join(", ") || "Assigned property"} performance`
-                  : "Property, room, occupancy, and revenue performance"}
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <Button component={Link} to="/pg" variant="outlined" size="sm">
-                View Properties
-              </Button>
-              <Button component={Link} to="/rooms" color="primary" size="sm">
-                Manage Rooms
-              </Button>
-            </div>
-          </div>
+          <Welcome
+            label={isPGAdmin ? "PG Admin Workspace" : isSuperAdmin ? "SuperAdmin Console" : "Operations Dashboard"}
+            title={isPGAdmin ? "Property Analytics" : "Analytics Overview"}
+            description={isPGAdmin ? pgs.map((pg) => pg.name).join(", ") || "Assigned property" : "Property, room, occupancy, and revenue performance"}
+          >
+            <Button component={Link} to="/pg" unstyled className="rounded-lg border border-white/60 px-4 py-2 font-medium text-white hover:bg-white/15">View Properties</Button>
+            <Button component={Link} to="/rooms" unstyled className="rounded-lg bg-white px-4 py-2 font-medium text-indigo-800 hover:bg-indigo-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">Manage Rooms</Button>
+          </Welcome>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {statCards.map((stat) => {
