@@ -1,3 +1,4 @@
+import { EmptyState } from "components/shared/EmptyState";
 // Import Dependencies
 import { useMemo, useState, useCallback, useEffect } from "react";
 import {
@@ -161,8 +162,8 @@ export default function PGPage() {
     <Page title="PG Management">
       <div className="transition-content w-full px-(--margin-x) pt-5 lg:pt-6">
         <div className="min-w-0 space-y-5">
-          <div className="flex items-center justify-between">
-            <h2 className="truncate text-xl font-medium tracking-wide text-gray-800 dark:text-dark-50">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-xl font-medium tracking-wide text-gray-800 dark:text-dark-50">
               Paying Guest Properties
             </h2>
             {canCreate && (
@@ -202,7 +203,7 @@ export default function PGPage() {
                       {table.getRowModel().rows.length === 0 ? (
                         <Tr>
                           <Td colSpan={columns.length} className="text-center py-8">
-                            No PGs found
+                            <EmptyState>No PGs found</EmptyState>
                           </Td>
                         </Tr>
                       ) : (

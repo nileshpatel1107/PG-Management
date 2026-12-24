@@ -1,3 +1,4 @@
+import { EmptyState } from "components/shared/EmptyState";
 // Import Dependencies
 import clsx from "clsx";
 import PropTypes from "prop-types";
@@ -76,7 +77,7 @@ export function ListView({ table, rows, flexRender }) {
                 colSpan={table.getAllColumns().length}
                 className="text-center py-8"
               >
-                No users found
+                <EmptyState>{table.getPreFilteredRowModel().rows.length ? "No users match your filters" : "No users found"}</EmptyState>
               </Td>
             </Tr>
           ) : (

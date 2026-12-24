@@ -1,3 +1,4 @@
+import { EmptyState } from "components/shared/EmptyState";
 // Import Dependencies
 import { useState, useCallback, useEffect, useMemo } from "react";
 import { 
@@ -318,15 +319,15 @@ export default function RoomsPage() {
               ))}
             </Box>
           ) : filteredRooms.length === 0 ? (
-            <Card className="p-12 text-center">
-              <p className="text-gray-600 dark:text-dark-300">
+            <Card className="p-5">
+              <EmptyState>
                 {selectedPGId 
                   ? searchQuery || filterStatus !== "all" || filterRoomType !== "all"
                     ? "No rooms match your filters"
-                    : "No rooms found. Create your first room to get started."
+                    : !canCreate ? "No rooms found" : "No rooms found. Create your first room to get started."
                   : "Please select a PG to view rooms"
                 }
-              </p>
+              </EmptyState>
             </Card>
           ) : (
             <Box
