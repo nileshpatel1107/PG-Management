@@ -1,3 +1,4 @@
+import { useBreakpointsContext } from "app/contexts/breakpoint/context";
 import { EmptyState } from "components/shared/EmptyState";
 // Import Dependencies
 import {
@@ -51,11 +52,13 @@ export default function UsersPage() {
 
   const [sorting, setSorting] = useState([]);
 
-  const [viewType, setViewType] = useLocalStorage(
+  const { isXs } = useBreakpointsContext();
+  const [viewPreference, setViewType] = useLocalStorage(
     "users-table-view-type",
-    "list",
+    null,
   );
 
+  const viewType = viewPreference || (isXs ? "grid" : "list");
   const [columnVisibility, setColumnVisibility] = useLocalStorage(
     "column-visibility-users",
     {},

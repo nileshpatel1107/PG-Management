@@ -71,7 +71,7 @@ export default function Appearance() {
   }, [theme.notification?.position]);
 
   useDidUpdate(() => {
-    for (let i = 0; i < 3; i++) toast("This is a Toast");
+    toast("Notification style updated");
   }, [theme.notification?.isExpanded]);
 
   return (
@@ -80,8 +80,7 @@ export default function Appearance() {
         Appearance
       </h5>
       <p className="mt-0.5 text-balance text-sm text-gray-500 dark:text-dark-200">
-        Customize the appearance of the app. Select Theme colors and mode, to
-        change the look of the app.
+        Choose your theme, colors and notification preferences.
       </p>
       <div className="my-5 h-px bg-gray-200 dark:bg-dark-500" />
 
@@ -92,7 +91,7 @@ export default function Appearance() {
               Theme
             </p>
             <p className="mt-0.5">
-              You can select a theme color from the list below.
+              Follow your device settings or choose light or dark mode.
             </p>
           </div>
           <RadioGroup
@@ -101,10 +100,10 @@ export default function Appearance() {
             className="mt-4"
           >
             <Label className="sr-only">Theme Mode (dark or light)</Label>
-            <div className="mt-2 flex flex-wrap gap-6">
+            <div className="mt-2 grid max-w-xl grid-cols-3 gap-3 sm:gap-6">
               <Radio
                 value="system"
-                className="w-44 cursor-pointer outline-hidden"
+                className="min-w-0 cursor-pointer outline-hidden"
               >
                 {({ checked }) => (
                   <>
@@ -160,7 +159,7 @@ export default function Appearance() {
                   </>
                 )}
               </Radio>
-              <Radio value="light" className="w-44 cursor-pointer outline-hidden">
+              <Radio value="light" className="min-w-0 cursor-pointer outline-hidden">
                 {({ checked }) => (
                   <>
                     <div
@@ -189,7 +188,7 @@ export default function Appearance() {
                   </>
                 )}
               </Radio>
-              <Radio value="dark" className="w-44 cursor-pointer outline-hidden">
+              <Radio value="dark" className="min-w-0 cursor-pointer outline-hidden">
                 {({ checked }) => (
                   <>
                     <div
@@ -411,7 +410,7 @@ export default function Appearance() {
             Notification
           </p>
           <p className="mt-0.5">
-            Choose Notification position and group style for your application
+            Choose where notifications appear and how they are grouped.
           </p>
         </div>
         <div className="mt-3">
@@ -545,7 +544,7 @@ export default function Appearance() {
           />
         </div>
         <div className="grid grid-cols-1 md:grid-cols-3">
-          <p className="my-auto">Theme Chrome Mode:</p>
+          <p className="my-auto">Color display</p>
           <div className="mt-1.5 flex flex-1 items-center justify-between space-x-2 rounded-lg border border-gray-300 px-3 py-2 dark:border-dark-450 md:col-span-2 md:mt-0 ">
             <p className="text-gray-800 dark:text-dark-100">Monochrome Mode</p>
             <Switch
