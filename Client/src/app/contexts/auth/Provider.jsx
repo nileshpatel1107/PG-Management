@@ -176,15 +176,9 @@ export function AuthProvider({ children }) {
           },
         });
       } catch (userErr) {
-        // If user fetch fails, still mark as logged in (token is valid)
-        // User data will be fetched on next page load
-        console.warn("Failed to fetch user data after login:", userErr);
-        dispatch({
-          type: "LOGIN_SUCCESS",
-          payload: {
-            user: null, // Will be fetched on initialization
-          },
-        });
+        setSession(null);
+        localStorage.removeItem("refreshToken");
+        throw userErr;
       }
     } catch (err) {
       const errorMessage =

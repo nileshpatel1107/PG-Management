@@ -8,7 +8,7 @@ import {
 import SimpleBar from "simplebar-react";
 
 // Local Imports
-import { navigation } from "app/navigation";
+import { useMenu, matchesGroup } from "app/navigation/useMenu";
 import { Group } from "./Group";
 import { Accordion } from "components/ui";
 import { isRouteActive } from "utils/isRouteActive";
@@ -17,10 +17,11 @@ import { isRouteActive } from "utils/isRouteActive";
 
 export function Menu() {
   const { pathname } = useLocation();
-  const { ref } = useRef();
+  const ref = useRef(null);
+  const navigation = useMenu();
 
   const activeGroup = navigation.find((item) => {
-    if (item.path) return isRouteActive(item.path, pathname);
+    if (item.path) return matchesGroup(item, pathname);
   });
 
   const activeCollapsible = activeGroup?.childs?.find((item) => {

@@ -11,6 +11,7 @@ export function SidebarToggleBtn() {
 
   return (
     <button
+      aria-label="Toggle menu" aria-expanded={isExpanded}
       onClick={toggle}
       className={clsx(
         isExpanded && "active",

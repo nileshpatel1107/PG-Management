@@ -9,7 +9,7 @@ import {
   ArrowLeftStartOnRectangleIcon,
   Cog6ToothIcon,
 } from "@heroicons/react/24/outline";
-import { TbCoins, TbUser } from "react-icons/tb";
+import { TbUser } from "react-icons/tb";
 import { Link, useNavigate } from "react-router";
 
 // Local Imports
@@ -22,23 +22,15 @@ const links = [
   {
     id: "1",
     title: "Profile",
-    description: "Your profile Setting",
+    description: "Edit your contact details",
     to: "/settings/general",
     Icon: TbUser,
     color: "warning",
   },
   {
-    id: "2",
-    title: "Billing",
-    description: "Your billing information",
-    to: "/settings/billing",
-    Icon: TbCoins,
-    color: "error",
-  },
-  {
     id: "3",
-    title: "Settings",
-    description: "Webapp settings",
+    title: "Appearance",
+    description: "Theme and layout",
     to: "/settings/appearance",
     Icon: Cog6ToothIcon,
     color: "success",
@@ -49,7 +41,7 @@ const ROLE_LABELS = {
   SuperAdmin: "Super Admin",
   PGAdmin: "PG Admin",
   Staff: "Staff",
-  Tenant: "Tenant",
+  Tenant: "Student",
 };
 
 export function Profile() {
@@ -77,7 +69,8 @@ export function Profile() {
         as={Avatar}
         size={9}
         role="button"
-        src="/images/200x200.png"
+        aria-label="Account menu"
+        name={user?.fullName || userEmail} initialColor="auto"
         indicator={
           <AvatarDot
             color="success"
@@ -103,14 +96,14 @@ export function Profile() {
           {({ close }) => (
             <>
               <div className="dark:bg-dark-800 flex items-center gap-4 rounded-t-lg bg-gray-100 px-4 py-5">
-                <Avatar size={14} src="/images/200x200.png" />
+                <Avatar size={14} name={user?.fullName || userEmail} initialColor="auto" />
                 <div>
                   <Link
-                    className="hover:text-primary-600 focus:text-primary-600 dark:text-dark-100 dark:hover:text-primary-400 dark:focus:text-primary-400 text-base font-medium text-gray-700"
+                    className="hover:text-primary-600 focus:text-primary-600 dark:text-dark-100 dark:hover:text-primary-400 dark:focus:text-primary-400 text-base font-medium wrap-anywhere text-gray-700"
                     to="/settings/general"
                     onClick={close}
                   >
-                    {userEmail}
+                    {user?.fullName || userEmail}
                   </Link>
 
                   <p className="dark:text-dark-300 mt-0.5 text-xs text-gray-400">

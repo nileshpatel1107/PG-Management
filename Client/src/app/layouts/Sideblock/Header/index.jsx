@@ -4,9 +4,7 @@ import clsx from "clsx";
 
 // Local Imports
 import SearchIcon from "assets/dualicons/search.svg?react";
-import { RightSidebar } from "components/template/RightSidebar";
 import { LanguageSelector } from "components/template/LaguageSelector";
-import { Notifications } from "components/template/Notifications";
 import { Button } from "components/ui";
 import { SidebarToggleBtn } from "components/shared/SidebarToggleBtn";
 import { useBreakpointsContext } from "app/contexts/breakpoint/context";
@@ -38,12 +36,13 @@ export function Header() {
               <>
                 {smAndUp && (
                   <button
+                    aria-label="Search pages"
                     onClick={open}
                     className="flex cursor-pointer items-center gap-4 outline-hidden max-sm:hidden"
                   >
                     <div className="flex items-center gap-2">
                       <MagnifyingGlassIcon className="size-5" />
-                      <span>Search here...</span>
+                      <span>Search pages</span>
                     </div>
                     <svg
                       xmlns="http://www.w3.org/2000/svg"
@@ -65,6 +64,7 @@ export function Header() {
                   </button>
                 )}
                 <Button
+                  aria-label="Search pages"
                   onClick={open}
                   variant="flat"
                   isIcon
@@ -76,8 +76,6 @@ export function Header() {
             )}
           />
         </div>
-        <Notifications />
-        <RightSidebar />
         <LanguageSelector />
         <Profile />
       </div>

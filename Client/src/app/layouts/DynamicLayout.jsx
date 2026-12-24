@@ -1,3 +1,5 @@
+import { Navigate, useLocation } from "react-router";
+import { useMenu, matchesGroup } from "app/navigation/useMenu";
 // Import Dependencies
 import { lazy, useMemo } from "react";
 
@@ -22,4 +24,13 @@ export function DynamicLayout() {
   );
 
   return <CurrentLayout />;
+}
+
+export function MenuLayout() {
+  const menu = useMenu();
+  const { pathname } = useLocation();
+  const path = pathname.replace(/\/+$/, "") || "/";
+  return path === "/" || menu.some((item) => matchesGroup(item, path))
+    ? <DynamicLayout />
+    : <Navigate to="/" replace />;
 }

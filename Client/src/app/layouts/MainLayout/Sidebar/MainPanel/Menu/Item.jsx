@@ -25,6 +25,7 @@ export function Item({
 
   return (
     <Element
+      aria-label={title}
       data-root-menu-item
       {...{
         "data-tooltip": lgAndUp ? true : undefined,

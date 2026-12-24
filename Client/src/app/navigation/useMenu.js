@@ -1,0 +1,28 @@
+import { useMemo } from "react";
+import { useAuthContext } from "app/contexts/auth/context";
+import { navigation } from "./index";
+import { settings } from "./settings";
+
+export function useMenu() {
+  const { user } = useAuthContext();
+  const role = user?.role;
+  return useMemo(() => {
+    const groups = [...navigation, settings].filter(({ id }) => {
+      if (id === "users" || id === "property-management")
+        return role === "SuperAdmin" || role === "PGAdmin";
+      if (id === "complaints") return role === "Tenant" || role === "PGAdmin";
+      return true;
+    });
+    return groups.map((group) => {
+      if (group.id !== "complaints" || role !== "PGAdmin") return group;
+      return {
+        ...group,
+        childs: group.childs.map((item) => ({ ...item, title: "PG complaints", transKey: undefined })),
+      };
+    });
+  }, [role]);
+}
+
+export function matchesGroup(item, path) {
+  return path === item.path || item.childs.some((child) => child.path === path);
+}

@@ -6,8 +6,6 @@ import clsx from "clsx";
 import SearchIcon from "assets/dualicons/search.svg?react";
 import { SidebarToggleBtn } from "components/shared/SidebarToggleBtn";
 import { Button } from "components/ui";
-import { Notifications } from "components/template/Notifications";
-import { RightSidebar } from "components/template/RightSidebar";
 import { LanguageSelector } from "components/template/LaguageSelector";
 import { Search } from "components/template/Search";
 import { useThemeContext } from "app/contexts/theme/context";
@@ -51,6 +49,7 @@ export function Header() {
           renderButton={(open) => (
             <>
               <Button
+                aria-label="Search pages"
                 onClick={open}
                 unstyled
                 className="h-8 w-64 justify-between gap-2 rounded-full border border-gray-200 px-3 text-xs-plus hover:border-gray-400 dark:border-dark-500 dark:hover:border-dark-400 max-sm:hidden"
@@ -58,13 +57,14 @@ export function Header() {
                 <div className="flex items-center gap-2">
                   <MagnifyingGlassIcon className="size-4" />
                   <span className="text-gray-400 dark:text-dark-300">
-                    Search here...
+                    Search pages
                   </span>
                 </div>
                 <SlashIcon />
               </Button>
 
               <Button
+                aria-label="Search pages"
                 onClick={open}
                 variant="flat"
                 isIcon
@@ -75,8 +75,6 @@ export function Header() {
             </>
           )}
         />
-        <Notifications />
-        <RightSidebar />
         <LanguageSelector />
       </div>
     </header>

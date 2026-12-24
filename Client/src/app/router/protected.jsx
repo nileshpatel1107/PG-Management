@@ -2,7 +2,7 @@
 import { Navigate } from "react-router";
 
 // Local Imports
-import { DynamicLayout } from "app/layouts/DynamicLayout";
+import { MenuLayout } from "app/layouts/DynamicLayout";
 import AuthGuard from "middleware/AuthGuard";
 
 // ----------------------------------------------------------------------
@@ -13,7 +13,7 @@ const protectedRoutes = {
   children: [
     // The dynamic layout supports both the main layout and the sideblock.
     {
-      Component: DynamicLayout,
+      Component: MenuLayout,
       children: [
         {
           index: true,
@@ -55,6 +55,7 @@ const protectedRoutes = {
         {
           path: "complaints",
           children: [
+            { index: true, element: <Navigate to="/complaints/my" replace /> },
             {
               path: "my",
               lazy: async () => ({

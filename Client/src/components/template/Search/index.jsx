@@ -6,13 +6,13 @@ import {
   TransitionChild,
 } from "@headlessui/react";
 import PropTypes from "prop-types";
-import { Fragment, useEffect, useRef } from "react";
+import { Fragment, useEffect, useMemo, useRef } from "react";
 import {
   MagnifyingGlassIcon,
   ChevronRightIcon,
 } from "@heroicons/react/24/outline";
 import invariant from "tiny-invariant";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import { useHotkeys } from "react-hotkeys-hook";
 
 // Local Imports
@@ -20,16 +20,15 @@ import { Button, Input } from "components/ui";
 import { useDisclosure, useFuse } from "hooks";
 import { useThemeContext } from "app/contexts/theme/context";
 import { createScopedKeydownHandler } from "utils/dom/createScopedKeydownHandler";
-import { navigation } from "app/navigation";
-import { settings } from "app/navigation/settings";
-import { NAV_TYPE_COLLAPSE } from "constants/app.constant";
+import { useMenu } from "app/navigation/useMenu";
 import { Highlight } from "components/shared/Highlight";
 
 // ----------------------------------------------------------------------
 
-const data = flattenNav([...navigation,settings]);
+
 
 export function Search({ renderButton }) {
+  const location = useLocation();
   const [isOpen, { open, close }] = useDisclosure(false);
   
   useHotkeys("/", () => open(), {
@@ -39,9 +38,10 @@ export function Search({ renderButton }) {
 
   return (
     <>
-      <Transition appear show={isOpen} as={Fragment}>
+      <Transition key={location.key} appear show={isOpen} as={Fragment}>
         <Dialog
           as="div"
+          aria-label="Search pages"
           className="fixed inset-0 z-100 flex flex-col items-center justify-center overflow-hidden sm:px-5 sm:py-6"
           onClose={close}
         >
@@ -79,11 +79,13 @@ export function Search({ renderButton }) {
 
 export function SearchDialog({ close }) {
   const { isDark } = useThemeContext();
+  const groups = useMenu();
+  const data = useMemo(() => groups.flatMap((group) => group.childs), [groups]);
   const searchRef = useRef(null);
   const { result, query, setQuery } = useFuse(data, {
     keys: ["title"],
     threshold: 0.2,
-    matchAllOnEmptyQuery: false,
+    matchAllOnEmptyQuery: true,
   });
 
   useEffect(() => {
@@ -97,7 +99,7 @@ export function SearchDialog({ close }) {
         <div className="flex items-center justify-between pl-2 pr-4 rtl:pl-4 rtl:pr-2">
           <Input
             ref={searchRef}
-            placeholder="Search here..."
+            placeholder="Search pages"
             value={query}
             data-search-item
             onChange={(event) => setQuery(event.target.value)}
@@ -124,7 +126,7 @@ export function SearchDialog({ close }) {
       {result.length === 0 && query !== "" && (
         <div className="flex flex-col overflow-y-auto py-4">
           <h3 className="px-4 text-gray-800 dark:text-dark-50 sm:px-5">
-            No Result Found
+            No matching pages
           </h3>
         </div>
       )}
@@ -132,7 +134,7 @@ export function SearchDialog({ close }) {
       {result.length > 0 && (
         <div className="flex flex-col overflow-y-auto py-4">
           <h3 className="px-4 text-gray-800 dark:text-dark-50 sm:px-5">
-            Search Result
+            {query ? "Matching pages" : "Pages"}
           </h3>
           <div className="space-y-3 px-4 pt-3">
             {result.map(({ item, refIndex }) => (
@@ -164,21 +166,6 @@ export function SearchDialog({ close }) {
       )}
     </div>
   );
-}
-
-function flattenNav(items) {
-  let flatArray = [];
-  items.forEach((item) => {
-    if (item.path && item.type !== NAV_TYPE_COLLAPSE) {
-      // eslint-disable-next-line no-unused-vars
-      const { type, transKey, ...filteredItem } = item;
-      flatArray.push(filteredItem);
-    }
-    if (item.childs) {
-      flatArray = flatArray.concat(flattenNav(item.childs));
-    }
-  });
-  return flatArray;
 }
 
 Search.propTypes = {

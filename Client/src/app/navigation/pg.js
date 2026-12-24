@@ -1,5 +1,4 @@
 import { BuildingOfficeIcon, HomeModernIcon } from '@heroicons/react/24/outline';
-import ApplicationsIcon from 'assets/dualicons/applications.svg?react'
 import { NAV_TYPE_ROOT, NAV_TYPE_ITEM } from 'constants/app.constant'
 
 const ROOT_PG = '/pg'
@@ -12,7 +11,7 @@ export const pg = {
     path: '/pg',
     title: 'Property Management',
     transKey: 'nav.propertyManagement.propertyManagement',
-    Icon: ApplicationsIcon,
+    Icon: BuildingOfficeIcon,
     childs: [
         {
             id: 'pg.list',

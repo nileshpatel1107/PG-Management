@@ -4,7 +4,6 @@ import { ChevronLeftIcon } from "@heroicons/react/24/outline";
 
 // Local Imports
 import Logo from "assets/appLogo.svg?react";
-import LogoType from "assets/logotype.svg?react";
 import { Button } from "components/ui";
 import { useSidebarContext } from "app/contexts/sidebar/context";
 
@@ -15,14 +14,14 @@ export function Header() {
   return (
     <header className="relative flex h-[61px] shrink-0 items-center justify-between ltr:pl-6 ltr:pr-3 rtl:pl-3 rtl:pr-6">
       <div className="flex items-center justify-start gap-4 pt-3">
-        <Link to="/">
+        <Link to="/" aria-label="Home">
           <Logo className="size-10 text-primary-600 dark:text-primary-400" />
         </Link>
-        <LogoType className="h-5 w-auto text-gray-800 dark:text-dark-50" />
+        <span className="font-semibold">PG Management</span>
       </div>
       <div className="pt-5 xl:hidden">
         <Button
-          onClick={close}
+          aria-label="Close menu" onClick={close}
           variant="flat"
           isIcon
           className="size-6 rounded-full"

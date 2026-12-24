@@ -1,5 +1,4 @@
 import { UsersIcon } from '@heroicons/react/24/outline';
-import TableIcon from 'assets/dualicons/table.svg?react'
 import { NAV_TYPE_ROOT, NAV_TYPE_ITEM } from 'constants/app.constant'
 
 const ROOT_USERS = '/users'
@@ -12,7 +11,7 @@ export const users = {
     path: '/users',
     title: 'User Management',
     transKey: 'nav.users.users',
-    Icon: TableIcon,
+    Icon: UsersIcon,
     childs: [
         {
             id: 'users.list',

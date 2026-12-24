@@ -44,7 +44,7 @@ export function PrimePanel({
             {title}
           </p>
           <Button
-            onClick={close}
+            aria-label="Close menu" onClick={close}
             isIcon
             variant="flat"
             className="size-7 rounded-full xl:hidden"

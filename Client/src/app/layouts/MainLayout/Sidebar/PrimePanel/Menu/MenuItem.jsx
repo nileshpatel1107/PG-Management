@@ -12,7 +12,7 @@ import { Badge } from "components/ui";
 // ----------------------------------------------------------------------
 
 export function MenuItem({ data }) {
-  const { path, transKey, id } = data;
+  const { path, transKey, id, Icon } = data;
   const { t } = useTranslation();
   const { lgAndDown } = useBreakpointsContext();
   const { close } = useSidebarContext();
@@ -41,9 +41,10 @@ export function MenuItem({ data }) {
       {({ isActive }) => (
         <div
           data-menu-active={isActive}
-          style={{ height: "34px" }}
-          className="flex items-center justify-between text-xs-plus tracking-wide"
+
+          className={clsx("flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm", isActive && "bg-primary-50 dark:bg-primary-500/15")}
         >
+          {Icon && <Icon className="size-5 shrink-0" />}
           <span className="mr-1 truncate"> {title}</span>
           {info && info.val && (
             <Badge

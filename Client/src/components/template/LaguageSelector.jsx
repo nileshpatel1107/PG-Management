@@ -42,6 +42,7 @@ const LanguageSelector = () => {
       <div className="relative">
         <ListboxButton
           as={Button}
+          aria-label="Language"
           variant="flat"
           isIcon
           className="size-9 rounded-full"

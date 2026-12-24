@@ -25,7 +25,7 @@ export function MainPanel({ nav, setActiveSegment, activeSegment }) {
       >
         {/* Application Logo */}
         <div className="flex pt-3.5">
-          <Link to="/">
+          <Link aria-label="Home" to="/">
             <Logo className="size-10 text-primary-600 dark:text-primary-400" />
           </Link>
         </div>
@@ -41,7 +41,7 @@ export function MainPanel({ nav, setActiveSegment, activeSegment }) {
           <Item
             id={settings.id}
             component={Link}
-            to="/settings/appearance"
+            to="/settings/general"
             title={"Settings"}
             isActive={activeSegment === settings.path}
             Icon={settings.Icon}
