@@ -1,7 +1,7 @@
 import { Occupancy } from "./Occupancy";
 import { EmptyState } from "components/shared/EmptyState";
 import { Welcome } from "./Welcome";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 import Chart from "react-apexcharts";
 import {
   BanknotesIcon,
@@ -14,18 +14,15 @@ import {
 } from "@heroicons/react/24/outline";
 
 import { Page } from "components/shared/Page";
-import { Button, Card, Spinner } from "components/ui";
+import { Button, Card, Skeleton } from "components/ui";
 import { complaintApi, pgApi, roomApi } from "server/api";
 import { useThemeContext } from "app/contexts/theme/context";
 import { useAuthContext } from "app/contexts/auth/context";
 import { Link } from "react-router";
 
-const unwrapResponse = (response) => {
-  if (Array.isArray(response)) return response;
-  if (Array.isArray(response?.data)) return response.data;
-  if (Array.isArray(response?.data?.data)) return response.data.data;
-  return [];
-};
+import { useList, useResource, readList } from "hooks/useResource";
+import { Loading, LoadError } from "components/shared/Loading";
+import { AnalyticsSkeleton } from "./AnalyticsSkeleton";
 
 const formatCurrency = (value) =>
   new Intl.NumberFormat("en-IN", {
@@ -36,44 +33,18 @@ const formatCurrency = (value) =>
 
 function StudentDashboard() {
   const { user: currentUser } = useAuthContext();
-  const [openRequests, setOpenRequests] = useState(null);
-  const [assignedPG, setAssignedPG] = useState(null);
-  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    const loadAssignedPG = async () => {
-      try {
-        setLoading(true);
-        if (!currentUser?.pgId) {
-          setAssignedPG(null);
-          return;
-        }
-        const response = await pgApi.getById(currentUser.pgId);
-        setAssignedPG(response?.data || response);
-      } catch (error) {
-        console.error("Failed to load student property:", error);
-        setAssignedPG(null);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    loadAssignedPG();
-    complaintApi.getMyComplaints().then((response) => {
-      const active = unwrapResponse(response).filter(({ status }) =>
-        ["Pending", "InProgress", 1, 2].includes(status),
-      );
-      setOpenRequests(active.length);
-    }).catch(() => setOpenRequests(null));
-  }, [currentUser?.pgId]);
-
-  if (loading) {
-    return (
-      <Page title="Student Dashboard">
-        <div className="flex min-h-96 items-center justify-center"><Spinner /></div>
-      </Page>
-    );
-  }
+  const pgId = currentUser?.pgId;
+  const getProperty = useCallback(async () => {
+    const response = await pgApi.getById(pgId);
+    return response?.data || response;
+  }, [pgId]);
+  const property = useResource(pgId ? getProperty : null);
+  const assignedPG = property.data;
+  const requests = useList(complaintApi.getMyComplaints);
+  const openRequests = requests.data.filter(({ status }) =>
+    ["Pending", "InProgress", 1, 2].includes(status),
+  ).length;
 
   const studentName = currentUser?.fullName || currentUser?.email?.split("@")[0] || "Student";
 
@@ -88,11 +59,22 @@ function StudentDashboard() {
           <Card className="overflow-hidden">
             <div className="bg-primary-600 p-5 text-white dark:bg-primary-700 sm:p-6">
               <p className="text-sm text-primary-100">Your PG</p>
-              <h3 className="mt-1 text-2xl font-semibold">{assignedPG?.name || "PG not assigned"}</h3>
-              <div className="mt-3 flex items-center gap-2 text-sm text-primary-100">
-                <MapPinIcon className="size-4" />
-                <span>{assignedPG?.address || "Contact your PG administrator"}</span>
-              </div>
+              {property.loading ? (
+                <Loading label="Loading your property" className="mt-1 space-y-3 py-1">
+                  <Skeleton className="h-7 w-52 max-w-full rounded-md opacity-60" />
+                  <Skeleton className="h-4 w-80 max-w-full rounded opacity-50" />
+                </Loading>
+              ) : property.failed ? (
+                <LoadError subject="your property" retry={property.reload} />
+              ) : (
+                <>
+                  <h3 className="mt-1 text-2xl font-semibold">{assignedPG?.name || "PG not assigned"}</h3>
+                  <div className="mt-3 flex items-center gap-2 text-sm text-primary-100">
+                    <MapPinIcon className="size-4" />
+                    <span>{assignedPG?.address || "Contact your PG administrator"}</span>
+                  </div>
+                </>
+              )}
             </div>
             <div className="grid gap-px bg-gray-150 dark:bg-dark-500 sm:grid-cols-3">
               {[["Room", currentUser?.roomNumber || "Not assigned"], ["Bed", currentUser?.bedNumber || "Not assigned"], ["Account", currentUser?.isActive ? "Active" : "Inactive"]].map(([label, value]) => (
@@ -108,7 +90,11 @@ function StudentDashboard() {
             {[
               [CalendarDaysIcon, "Move-in date", currentUser?.joinDate ? new Date(currentUser.joinDate).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "Not recorded", "bg-primary-50 text-primary-600 dark:bg-primary-500/15 dark:text-primary-400"],
               [BanknotesIcon, "Monthly rent", currentUser?.monthlyRent != null ? formatCurrency(currentUser.monthlyRent) : "Not recorded", "bg-teal-50 text-teal-600 dark:bg-teal-500/15 dark:text-teal-400"],
-              [WrenchScrewdriverIcon, "Open requests", openRequests ?? "Unavailable", "bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400"],
+              [WrenchScrewdriverIcon, "Open requests", requests.loading ? (
+                <Loading label="Loading open requests"><Skeleton className="my-1 h-4 w-12 rounded" /></Loading>
+              ) : requests.failed ? (
+                <button type="button" onClick={requests.reload} className="text-sm text-primary-600 underline dark:text-primary-400">Retry request count</button>
+              ) : openRequests, "bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400"],
             ].map(([Icon, label, value, color]) => (
               <Card key={label} className="p-5">
                 <div className="flex items-center gap-3">
@@ -117,7 +103,7 @@ function StudentDashboard() {
                   </div>
                   <div>
                     <p className="text-sm text-gray-500 dark:text-dark-300">{label}</p>
-                    <p className="font-medium text-gray-800 dark:text-dark-100">{value}</p>
+                    <div className="font-medium text-gray-800 dark:text-dark-100">{value}</div>
                   </div>
                 </div>
               </Card>
@@ -149,40 +135,24 @@ export default function Home() {
   return <DashboardHome />;
 }
 
+const emptyAnalytics = { rooms: [], pgs: [] };
+
 function DashboardHome() {
   const { isDark, primaryColorScheme: primary } = useThemeContext();
   const { user: currentUser } = useAuthContext();
-  const [pgs, setPGs] = useState([]);
-  const [rooms, setRooms] = useState([]);
-  const [loading, setLoading] = useState(true);
   const role = String(currentUser?.role || currentUser?.Role || "").toLowerCase();
   const isPGAdmin = role === "pgadmin" || role === "2";
   const isSuperAdmin = role === "superadmin" || role === "1";
 
-  const fetchAnalytics = useCallback(async () => {
-    try {
-      setLoading(true);
-      const [pgResponse, roomResponse] = await Promise.all([
-        pgApi.getAll(),
-        roomApi.getAll(),
-      ]);
-      const pgData = unwrapResponse(pgResponse);
-      const allRooms = unwrapResponse(roomResponse);
-      const scopedPGIds = new Set(pgData.map((pg) => pg.id));
-      setPGs(pgData);
-      setRooms(isPGAdmin ? allRooms.filter((room) => scopedPGIds.has(room.pgId)) : allRooms);
-    } catch (error) {
-      console.error("Failed to load dashboard analytics:", error);
-      setPGs([]);
-      setRooms([]);
-    } finally {
-      setLoading(false);
-    }
+  const loadAnalytics = useCallback(async () => {
+    const [properties, inventory] = await Promise.all([pgApi.getAll(), roomApi.getAll()]);
+    const pgs = readList(properties);
+    const rooms = readList(inventory);
+    const ids = new Set(pgs.map((pg) => pg.id));
+    return { pgs, rooms: isPGAdmin ? rooms.filter((room) => ids.has(room.pgId)) : rooms };
   }, [isPGAdmin]);
-
-  useEffect(() => {
-    fetchAnalytics();
-  }, [fetchAnalytics]);
+  const { data = emptyAnalytics, loading, failed, reload } = useResource(loadAnalytics);
+  const { rooms, pgs } = data;
 
   const analytics = useMemo(() => {
     const totalCapacity = rooms.reduce(
@@ -296,16 +266,6 @@ function DashboardHome() {
     },
   ];
 
-  if (loading) {
-    return (
-      <Page title="Analytics Dashboard">
-        <div className="flex min-h-96 items-center justify-center">
-          <Spinner />
-        </div>
-      </Page>
-    );
-  }
-
   return (
     <Page title="Analytics Dashboard">
       <div className="transition-content w-full px-(--margin-x) pt-5 lg:pt-6">
@@ -319,97 +279,103 @@ function DashboardHome() {
             <Button component={Link} to="/rooms" unstyled className="rounded-lg bg-white px-4 py-2 font-medium text-indigo-800 hover:bg-indigo-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">Manage Rooms</Button>
           </Welcome>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {statCards.map((stat) => {
-              const Icon = stat.icon;
-              return (
-                <Card key={stat.label} className="p-5">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm text-gray-500 dark:text-dark-300">{stat.label}</p>
-                      <p className="mt-2 text-2xl font-semibold text-gray-800 dark:text-dark-100">
-                        {stat.value}
-                      </p>
-                    </div>
-                    <div className={`grid size-12 place-items-center rounded-xl ${stat.iconClass}`}>
-                      <Icon className="size-6" />
-                    </div>
-                  </div>
-                </Card>
-              );
-            })}
-          </div>
-
-          <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
-            <Card className="p-5 xl:col-span-2">
-              <div className="mb-3">
-                <h3 className="font-medium text-gray-800 dark:text-dark-100">Rooms by Property</h3>
-                <p className="text-xs text-gray-500 dark:text-dark-300">Current room inventory</p>
-              </div>
-              {roomsByPG.categories.length ? (
-                <Chart
-                  type="bar"
-                  height={300}
-                  options={barOptions}
-                  series={[{ name: "Rooms", data: roomsByPG.values }]}
-                />
-              ) : (
-                <EmptyState>No room data</EmptyState>
-              )}
-            </Card>
-
-            <Card className="p-5">
-              <div className="mb-3">
-                <h3 className="font-medium text-gray-800 dark:text-dark-100">Room Types</h3>
-                <p className="text-xs text-gray-500 dark:text-dark-300">Distribution by category</p>
-              </div>
-              {roomTypes.labels.length ? (
-                <Chart
-                  type="donut"
-                  height={300}
-                  options={donutOptions}
-                  series={roomTypes.values}
-                />
-              ) : (
-                <EmptyState>No room data</EmptyState>
-              )}
-            </Card>
-          </div>
-
-          <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
-            <Occupancy analytics={analytics} color={primaryColor} isDark={isDark} />
-
-            <Card className="p-5 xl:col-span-2">
-              <h3 className="font-medium text-gray-800 dark:text-dark-100">Properties</h3>
-              <p className="text-xs text-gray-500 dark:text-dark-300">Select a property to view its rooms</p>
-              <div className="mt-4 divide-y divide-gray-150 dark:divide-dark-500">
-                {pgs.slice(0, 5).map((pg) => {
-                  const pgRooms = rooms.filter((room) => room.pgId === pg.id);
-                  const capacity = pgRooms.reduce((sum, room) => sum + Number(room.capacity || 0), 0);
-                  const occupied = pgRooms.reduce((sum, room) => sum + Number(room.occupiedBeds || 0), 0);
+          {loading ? <AnalyticsSkeleton /> : failed ? (
+            <LoadError subject="property analytics" retry={reload} />
+          ) : (
+            <>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                {statCards.map((stat) => {
+                  const Icon = stat.icon;
                   return (
-                    <Link key={pg.id} to={`/rooms?property=${pg.id}`} className="flex items-center justify-between gap-4 rounded-lg p-3 hover:bg-gray-100 dark:hover:bg-dark-600">
-                      <div className="min-w-0">
-                        <p className="truncate font-medium text-gray-800 dark:text-dark-100">{pg.name}</p>
-                        <p className="truncate text-xs text-gray-500 dark:text-dark-300">{pg.address}</p>
+                    <Card key={stat.label} className="p-5">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="text-sm text-gray-500 dark:text-dark-300">{stat.label}</p>
+                          <p className="mt-2 text-2xl font-semibold text-gray-800 dark:text-dark-100">
+                            {stat.value}
+                          </p>
+                        </div>
+                        <div className={`grid size-12 place-items-center rounded-xl ${stat.iconClass}`}>
+                          <Icon className="size-6" />
+                        </div>
                       </div>
-                      <div className="shrink-0 text-right">
-                        <p className="text-sm font-medium text-gray-800 dark:text-dark-100">
-                          {pgRooms.length} {pgRooms.length === 1 ? "room" : "rooms"}
-                        </p>
-                        <p className="text-xs text-gray-500 dark:text-dark-300">
-                          {occupied}/{capacity} beds
-                        </p>
-                      </div>
-                    </Link>
+                    </Card>
                   );
                 })}
-                {!pgs.length && (
-                  <EmptyState>No properties available</EmptyState>
-                )}
               </div>
-            </Card>
-          </div>
+
+              <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
+                <Card className="p-5 xl:col-span-2">
+                  <div className="mb-3">
+                    <h3 className="font-medium text-gray-800 dark:text-dark-100">Rooms by Property</h3>
+                    <p className="text-xs text-gray-500 dark:text-dark-300">Current room inventory</p>
+                  </div>
+                  {roomsByPG.categories.length ? (
+                    <Chart
+                      type="bar"
+                      height={300}
+                      options={barOptions}
+                      series={[{ name: "Rooms", data: roomsByPG.values }]}
+                    />
+                  ) : (
+                    <EmptyState>No room data</EmptyState>
+                  )}
+                </Card>
+
+                <Card className="p-5">
+                  <div className="mb-3">
+                    <h3 className="font-medium text-gray-800 dark:text-dark-100">Room Types</h3>
+                    <p className="text-xs text-gray-500 dark:text-dark-300">Distribution by category</p>
+                  </div>
+                  {roomTypes.labels.length ? (
+                    <Chart
+                      type="donut"
+                      height={300}
+                      options={donutOptions}
+                      series={roomTypes.values}
+                    />
+                  ) : (
+                    <EmptyState>No room data</EmptyState>
+                  )}
+                </Card>
+              </div>
+
+              <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
+                <Occupancy analytics={analytics} color={primaryColor} isDark={isDark} />
+
+                <Card className="p-5 xl:col-span-2">
+                  <h3 className="font-medium text-gray-800 dark:text-dark-100">Properties</h3>
+                  <p className="text-xs text-gray-500 dark:text-dark-300">Select a property to view its rooms</p>
+                  <div className="mt-4 divide-y divide-gray-150 dark:divide-dark-500">
+                    {pgs.slice(0, 5).map((pg) => {
+                      const pgRooms = rooms.filter((room) => room.pgId === pg.id);
+                      const capacity = pgRooms.reduce((sum, room) => sum + Number(room.capacity || 0), 0);
+                      const occupied = pgRooms.reduce((sum, room) => sum + Number(room.occupiedBeds || 0), 0);
+                      return (
+                        <Link key={pg.id} to={`/rooms?property=${pg.id}`} className="flex items-center justify-between gap-4 rounded-lg p-3 hover:bg-gray-100 dark:hover:bg-dark-600">
+                          <div className="min-w-0">
+                            <p className="truncate font-medium text-gray-800 dark:text-dark-100">{pg.name}</p>
+                            <p className="truncate text-xs text-gray-500 dark:text-dark-300">{pg.address}</p>
+                          </div>
+                          <div className="shrink-0 text-right">
+                            <p className="text-sm font-medium text-gray-800 dark:text-dark-100">
+                              {pgRooms.length} {pgRooms.length === 1 ? "room" : "rooms"}
+                            </p>
+                            <p className="text-xs text-gray-500 dark:text-dark-300">
+                              {occupied}/{capacity} beds
+                            </p>
+                          </div>
+                        </Link>
+                      );
+                    })}
+                    {!pgs.length && (
+                      <EmptyState>No properties available</EmptyState>
+                    )}
+                  </div>
+                </Card>
+              </div>
+            </>
+          )}
         </div>
       </div>
     </Page>
