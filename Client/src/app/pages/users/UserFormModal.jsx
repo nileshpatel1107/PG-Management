@@ -13,8 +13,8 @@ import { XMarkIcon } from "@heroicons/react/24/outline";
 import { useState, Fragment, useRef, useEffect, useMemo } from "react";
 
 // Local Imports
-import { Button, Input, Select, Checkbox, GhostSpinner } from "components/ui";
-import { userApi, roleApi, pgApi } from "server/api";
+import { Button, Input, Select, Checkbox, GhostSpinner, Textarea } from "components/ui";
+import { userApi, roleApi, pgApi, roomApi } from "server/api";
 import { useAuthContext } from "app/contexts/auth/context";
 
 // ----------------------------------------------------------------------
@@ -51,6 +51,8 @@ export default function UserFormModal({
   const [loadingRoles, setLoadingRoles] = useState(true);
   const [pgs, setPGs] = useState([]);
   const [loadingPGs, setLoadingPGs] = useState(true);
+  const [rooms, setRooms] = useState([]);
+  const [loadingRooms, setLoadingRooms] = useState(false);
   const focusRef = useRef(null);
   const isEdit = !!user;
 
@@ -194,9 +196,52 @@ export default function UserFormModal({
       roleValue: user?.roleValue || user?.role || "",
       isActive: user?.isActive ?? true,
       pgId: user?.pgId || "",
+      fullName: "",
+      phone: "",
+      dateOfBirth: "",
+      address: "",
+      monthlyRent: "",
+      roomNumber: "",
+      bedNumber: "",
+      joinDate: "",
+      documentType: "",
+      documentNumber: "",
+      documentUrl: "",
+      guardianName: "",
+      guardianPhone: "",
+      guardianRelation: "",
+      emergencyContactName: "",
+      emergencyContactPhone: "",
+      emergencyContactRelation: "",
+      familyDetails: "",
     },
     context: { isEdit },
   });
+
+  const selectedRole = watch("roleValue");
+
+  useEffect(() => {
+    const fetchRooms = async () => {
+      const pgId = currentUser?.pgId;
+      if (!isOpen || Number(selectedRole) !== 4 || !pgId) {
+        setRooms([]);
+        return;
+      }
+      try {
+        setLoadingRooms(true);
+        const response = await roomApi.getByPgId(pgId);
+        const data = response?.data || response;
+        setRooms(Array.isArray(data) ? data : []);
+      } catch (error) {
+        console.error("Failed to fetch rooms:", error);
+        setRooms([]);
+      } finally {
+        setLoadingRooms(false);
+      }
+    };
+
+    fetchRooms();
+  }, [isOpen, currentUser?.pgId, selectedRole, watch]);
 
   // Update form when roles are loaded (only for new users, not editing)
   // Don't auto-select a role - let user choose
@@ -241,6 +286,29 @@ export default function UserFormModal({
           throw new Error("Please select a PG for the PGAdmin");
         }
         userData.pgId = data.pgId;
+      }
+
+      if (roleValue === 4) {
+        Object.assign(userData, {
+          fullName: data.fullName?.trim() || null,
+          phone: data.phone?.trim() || null,
+          dateOfBirth: data.dateOfBirth || null,
+          address: data.address?.trim() || null,
+          monthlyRent: data.monthlyRent ? Number(data.monthlyRent) : null,
+          roomNumber: data.roomNumber?.trim() || null,
+          bedNumber: data.bedNumber?.trim() || null,
+          joinDate: data.joinDate || null,
+          documentType: data.documentType?.trim() || null,
+          documentNumber: data.documentNumber?.trim() || null,
+          documentUrl: data.documentUrl?.trim() || null,
+          guardianName: data.guardianName?.trim() || null,
+          guardianPhone: data.guardianPhone?.trim() || null,
+          guardianRelation: data.guardianRelation?.trim() || null,
+          emergencyContactName: data.emergencyContactName?.trim() || null,
+          emergencyContactPhone: data.emergencyContactPhone?.trim() || null,
+          emergencyContactRelation: data.emergencyContactRelation?.trim() || null,
+          familyDetails: data.familyDetails?.trim() || null,
+        });
       }
 
       if (!isEdit && data.password) {
@@ -321,7 +389,7 @@ export default function UserFormModal({
           leaveFrom="opacity-100 scale-100"
           leaveTo="opacity-0 scale-95"
         >
-          <DialogPanel className="scrollbar-sm relative flex w-full max-w-lg flex-col overflow-y-auto rounded-lg bg-white px-4 py-6 transition-opacity duration-300 dark:bg-dark-700 sm:px-5">
+          <DialogPanel className="scrollbar-sm relative flex w-full max-w-3xl flex-col overflow-y-auto rounded-lg bg-white px-4 py-6 transition-opacity duration-300 dark:bg-dark-700 sm:px-5">
             <div className="flex items-center justify-between border-b border-gray-200 pb-4 dark:border-dark-600">
               <DialogTitle
                 as="h3"
@@ -391,6 +459,66 @@ export default function UserFormModal({
                     onChange={(event) => setValue("pgId", event.target.value)}
                     disabled={loading || loadingPGs}
                   />
+                )}
+
+                {Number(watch("roleValue")) === 4 && (
+                  <div className="space-y-5 border-t border-gray-200 pt-5 dark:border-dark-600">
+                    <div>
+                      <h4 className="font-medium text-gray-800 dark:text-dark-100">Student Details</h4>
+                      <p className="text-xs text-gray-500 dark:text-dark-300">Account, contact, and personal information</p>
+                    </div>
+                    <div className="grid gap-4 md:grid-cols-2">
+                      <Input label="Full Name" placeholder="Student full name" {...register("fullName")} disabled={loading} />
+                      <Input label="Phone" placeholder="Student phone number" {...register("phone")} disabled={loading} />
+                      <Input label="Date of Birth" type="date" {...register("dateOfBirth")} disabled={loading} />
+                      <Input label="Joining Date" type="date" {...register("joinDate")} disabled={loading} />
+                      <div className="md:col-span-2">
+                        <Textarea label="Current Address" placeholder="Student address" rows={2} {...register("address")} disabled={loading} />
+                      </div>
+                    </div>
+
+                    <div>
+                      <h4 className="font-medium text-gray-800 dark:text-dark-100">Room and Rent</h4>
+                    </div>
+                    <div className="grid gap-4 md:grid-cols-3">
+                      <Select
+                        label="Room"
+                        data={[
+                          { value: "", label: loadingRooms ? "Loading rooms..." : "Select Room", disabled: true },
+                          ...rooms.map((room) => ({ value: room.roomNumber, label: `Room ${room.roomNumber}` })),
+                        ]}
+                        value={watch("roomNumber") ?? ""}
+                        onChange={(event) => setValue("roomNumber", event.target.value)}
+                        disabled={loading || loadingRooms}
+                      />
+                      <Input label="Bed Number" placeholder="e.g. B1" {...register("bedNumber")} disabled={loading} />
+                      <Input label="Monthly Rent" type="number" placeholder="Amount" {...register("monthlyRent")} disabled={loading} />
+                    </div>
+
+                    <div>
+                      <h4 className="font-medium text-gray-800 dark:text-dark-100">Identity Document</h4>
+                    </div>
+                    <div className="grid gap-4 md:grid-cols-3">
+                      <Input label="Document Type" placeholder="Aadhaar, PAN, Passport..." {...register("documentType")} disabled={loading} />
+                      <Input label="Document Number" placeholder="Document number" {...register("documentNumber")} disabled={loading} />
+                      <Input label="Document/Link" placeholder="URL or reference" {...register("documentUrl")} disabled={loading} />
+                    </div>
+
+                    <div>
+                      <h4 className="font-medium text-gray-800 dark:text-dark-100">Family and Emergency</h4>
+                    </div>
+                    <div className="grid gap-4 md:grid-cols-3">
+                      <Input label="Guardian Name" placeholder="Guardian name" {...register("guardianName")} disabled={loading} />
+                      <Input label="Guardian Phone" placeholder="Guardian phone" {...register("guardianPhone")} disabled={loading} />
+                      <Input label="Relation" placeholder="Father, Mother..." {...register("guardianRelation")} disabled={loading} />
+                      <Input label="Emergency Contact" placeholder="Contact name" {...register("emergencyContactName")} disabled={loading} />
+                      <Input label="Emergency Phone" placeholder="Phone number" {...register("emergencyContactPhone")} disabled={loading} />
+                      <Input label="Emergency Relation" placeholder="Relation" {...register("emergencyContactRelation")} disabled={loading} />
+                      <div className="md:col-span-3">
+                        <Textarea label="Family Details" placeholder="Family, occupation, and other notes" rows={3} {...register("familyDetails")} disabled={loading} />
+                      </div>
+                    </div>
+                  </div>
                 )}
 
                 <Checkbox

@@ -101,7 +101,6 @@ public class UserService : IUserService
         };
 
         await _unitOfWork.Users.AddAsync(user);
-        await _unitOfWork.SaveChangesAsync();
 
         if (request.Role == Role.Tenant && request.PGId.HasValue)
         {
@@ -109,10 +108,28 @@ public class UserService : IUserService
             {
                 UserId = user.Id,
                 PGId = request.PGId.Value,
-                JoinDate = DateTime.UtcNow,
+                JoinDate = NormalizeUtc(request.JoinDate ?? DateTime.UtcNow),
+                FullName = request.FullName,
+                Phone = request.Phone,
+                DateOfBirth = request.DateOfBirth.HasValue ? NormalizeUtc(request.DateOfBirth.Value) : null,
+                Address = request.Address,
+                MonthlyRent = request.MonthlyRent,
+                RoomNumber = request.RoomNumber,
+                BedNumber = request.BedNumber,
+                DocumentType = request.DocumentType,
+                DocumentNumber = request.DocumentNumber,
+                DocumentUrl = request.DocumentUrl,
+                GuardianName = request.GuardianName,
+                GuardianPhone = request.GuardianPhone,
+                GuardianRelation = request.GuardianRelation,
+                EmergencyContactName = request.EmergencyContactName,
+                EmergencyContactPhone = request.EmergencyContactPhone,
+                EmergencyContactRelation = request.EmergencyContactRelation,
+                FamilyDetails = request.FamilyDetails,
             });
-            await _unitOfWork.SaveChangesAsync();
         }
+
+        await _unitOfWork.SaveChangesAsync();
 
         if (request.Role == Role.PGAdmin && request.PGId.HasValue)
         {
@@ -129,6 +146,16 @@ public class UserService : IUserService
         }
 
         return _mapper.Map<UserDto>(user);
+    }
+
+    private static DateTime NormalizeUtc(DateTime value)
+    {
+        return value.Kind switch
+        {
+            DateTimeKind.Utc => value,
+            DateTimeKind.Local => value.ToUniversalTime(),
+            _ => DateTime.SpecifyKind(value, DateTimeKind.Utc),
+        };
     }
 
     public async Task<UserDto> UpdateUserAsync(Guid userId, UpdateUserRequest request, Role currentUserRole, Guid? currentUserPGId)
