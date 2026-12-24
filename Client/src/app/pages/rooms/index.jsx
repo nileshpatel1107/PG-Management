@@ -127,7 +127,7 @@ export default function RoomsPage() {
       // Status filter
       const matchesStatus = 
         filterStatus === "all" ||
-        (filterStatus === "available" && room.occupiedBeds < room.capacity) ||
+        (filterStatus === "available" && room.isAvailable !== false && room.occupiedBeds < room.capacity) ||
         (filterStatus === "full" && room.occupiedBeds >= room.capacity);
 
       // Room type filter
@@ -148,7 +148,7 @@ export default function RoomsPage() {
   // Statistics
   const stats = useMemo(() => {
     const total = rooms.length;
-    const available = rooms.filter(r => r.occupiedBeds < r.capacity).length;
+    const available = rooms.filter(r => r.isAvailable !== false && r.occupiedBeds < r.capacity).length;
     const full = rooms.filter(r => r.occupiedBeds >= r.capacity).length;
     const totalCapacity = rooms.reduce((sum, r) => sum + r.capacity, 0);
     const totalOccupied = rooms.reduce((sum, r) => sum + r.occupiedBeds, 0);
@@ -163,23 +163,23 @@ export default function RoomsPage() {
   const pgOptions = pgs.map(pg => ({ value: pg.id, label: pg.name }));
 
   return (
-    <Page title="Room Management">
+    <Page title="Rooms and beds">
       <div className="transition-content w-full px-(--margin-x) pt-5 lg:pt-6">
         <div className="min-w-0 space-y-5">
           {/* Header */}
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h2 className="text-xl font-semibold text-gray-800 dark:text-dark-50">
-                Room Management
+                Rooms and beds
               </h2>
               <p className="mt-1 text-sm text-gray-600 dark:text-dark-300">
-                Manage and assign rooms to tenants
+                Set up beds here. Assign a bed when adding a student in Users.
               </p>
             </div>
             {canCreate && (
-              <Button onClick={handleCreate} color="primary">
+              <Button className="gap-2" disabled={!selectedPGId} onClick={handleCreate} color="primary">
                 <PlusIcon className="size-4" />
-                <span>Create Room</span>
+                <span>Add room</span>
               </Button>
             )}
           </div>
@@ -188,7 +188,7 @@ export default function RoomsPage() {
           {rooms.length > 0 && (
             <Box className="grid grid-cols-2 gap-3 lg:grid-cols-5 [&>*:first-child]:col-span-2 lg:[&>*:first-child]:col-span-1">
               <Card className="p-4">
-                <Box className="text-sm text-gray-600 dark:text-dark-300">Total Rooms</Box>
+                <Box className="text-sm text-gray-600 dark:text-dark-300">Total rooms</Box>
                 <Box className="mt-1 text-2xl font-semibold text-gray-800 dark:text-dark-100">
                   {stats.total}
                 </Box>
@@ -206,7 +206,7 @@ export default function RoomsPage() {
                 </Box>
               </Card>
               <Card className="p-4">
-                <Box className="text-sm text-gray-600 dark:text-dark-300">Total Beds</Box>
+                <Box className="text-sm text-gray-600 dark:text-dark-300">Total beds</Box>
                 <Box className="mt-1 text-2xl font-semibold text-gray-800 dark:text-dark-100">
                   {stats.totalCapacity}
                 </Box>
@@ -227,7 +227,7 @@ export default function RoomsPage() {
                 {/* PG Selector */}
                 <div className="w-full sm:max-w-xs">
                   <Select
-                    label="Select PG"
+                    label="Property"
                     data={pgOptions}
                     value={selectedPGId}
                     onChange={(e) => setSelectedPGId(e.target.value)}
@@ -251,7 +251,7 @@ export default function RoomsPage() {
                     <Select
                       label="Status"
                       data={[
-                        { value: "all", label: "All Status" },
+                        { value: "all", label: "All statuses" },
                         { value: "available", label: "Available" },
                         { value: "full", label: "Full" },
                       ]}
@@ -260,13 +260,13 @@ export default function RoomsPage() {
                     />
                   </div>
 
-                  {/* Room Type Filter */}
+                  {/* Room type Filter */}
                   {roomTypes.length > 0 && (
                     <div className="w-full xl:w-40">
                       <Select
-                        label="Room Type"
+                        label="Room type"
                         data={[
-                          { value: "all", label: "All Types" },
+                          { value: "all", label: "All types" },
                           ...roomTypes.map(type => ({ value: type, label: type })),
                         ]}
                         value={filterRoomType}
@@ -307,7 +307,7 @@ export default function RoomsPage() {
               <Spinner />
             </Box>
           ) : loading ? (
-            <Box className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <Box className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
               {[1, 2, 3, 4].map((i) => (
                 <Card key={i} className="overflow-hidden">
                   <Skeleton className="h-48 w-full" />
@@ -335,7 +335,7 @@ export default function RoomsPage() {
             <Box
               className={
                 viewMode === "grid"
-                  ? "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+                  ? "grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3"
                   : "space-y-4"
               }
             >

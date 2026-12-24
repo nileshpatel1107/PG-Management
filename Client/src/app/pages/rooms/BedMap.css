@@ -1,0 +1,27 @@
+@keyframes bed-arrive {
+  from { opacity: 0; transform: translateY(6px) scale(.94); }
+  to { opacity: 1; transform: none; }
+}
+
+.bed-layout {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(3.25rem, 1fr));
+  gap: .5rem;
+  max-height: 15rem;
+  overflow: auto;
+  padding: .25rem;
+}
+
+.bed-layout:has(> :nth-child(6):last-child) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bed-slot {
+    animation: bed-arrive .25s ease-out backwards;
+    transition: color .2s, background-color .2s, border-color .2s, box-shadow .2s;
+  }
+  .bed-slot svg { transition: transform .22s ease-out; }
+  button.bed-slot:enabled:hover svg { transform: translateY(-2px); }
+  button.bed-slot:enabled:active svg { transform: scale(.9); }
+}
