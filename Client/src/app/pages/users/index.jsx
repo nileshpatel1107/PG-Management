@@ -1,3 +1,4 @@
+import { EmptyState } from "components/shared/EmptyState";
 // Import Dependencies
 import {
   getCoreRowModel,
@@ -278,8 +279,26 @@ export default function UsersPage() {
               )}
 
               {viewType === "grid" && (
-                <div className="flex items-center justify-center py-12 text-gray-500">
-                  Grid view coming soon
+                <div className="grid min-h-0 gap-4 overflow-y-auto sm:grid-cols-2 xl:grid-cols-3">
+                  {rows.map((row) => (
+                    <Card key={row.id} className="min-w-0 space-y-4 p-5">
+                      {row.getVisibleCells().map((cell) => (
+                        <div key={cell.id} className="flex items-center justify-between gap-3 text-sm wrap-anywhere">
+                          {cell.column.id !== "name" && (
+                            <span className="shrink-0 text-gray-500 dark:text-dark-300">
+                              {cell.column.columnDef.label}
+                            </span>
+                          )}
+                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                        </div>
+                      ))}
+                    </Card>
+                  ))}
+                  {!rows.length && (
+                    <Card className="col-span-full">
+                      <EmptyState>{table.getPreFilteredRowModel().rows.length ? "No users match your filters" : "No users found"}</EmptyState>
+                    </Card>
+                  )}
                 </div>
               )}
 

@@ -1,20 +1,7 @@
 // Import Dependencies
-import {
-  ChevronUpDownIcon,
-  MagnifyingGlassIcon,
-  PrinterIcon,
-  PlusIcon,
-} from "@heroicons/react/24/outline";
+import { MagnifyingGlassIcon, PlusIcon } from "@heroicons/react/24/outline";
 import { TbGridDots, TbList } from "react-icons/tb";
 import clsx from "clsx";
-import {
-  Menu,
-  MenuButton,
-  MenuItem,
-  MenuItems,
-  Transition,
-} from "@headlessui/react";
-import { EllipsisHorizontalIcon } from "@heroicons/react/20/solid";
 import PropTypes from "prop-types";
 
 // Local Imports
@@ -38,146 +25,16 @@ export function Toolbar({ table, onCreateUser, canCreate = true }) {
           isFullScreenEnabled ? "px-4 sm:px-5 pt-4" : "px-(--margin-x) pt-4",
         )}
       >
-        <div className="min-w-0">
-          <h2 className="truncate text-xl font-medium tracking-wide text-gray-800 dark:text-dark-50">
-            Users Table
-          </h2>
-        </div>
-        {isXs ? (
-          <div className="flex items-center gap-2">
-            {onCreateUser && canCreate && (
-              <Button
-                onClick={onCreateUser}
-                color="primary"
-                size="sm"
-                className="h-7 space-x-1.5 rounded-md px-2.5 text-xs font-medium shrink-0"
-              >
-                <PlusIcon className="size-3.5" />
-                <span className="hidden sm:inline">Create</span>
-              </Button>
-            )}
-            <Menu as="div" className="relative inline-block text-left">
-              <MenuButton
-                as={Button}
-                variant="flat"
-                className="size-8 shrink-0 rounded-full p-0"
-              >
-                <EllipsisHorizontalIcon className="size-4.5" />
-              </MenuButton>
-              <Transition
-                as={MenuItems}
-                enter="transition ease-out"
-                enterFrom="opacity-0 translate-y-2"
-                enterTo="opacity-100 translate-y-0"
-                leave="transition ease-in"
-                leaveFrom="opacity-100 translate-y-0"
-                leaveTo="opacity-0 translate-y-2"
-                className="absolute z-100 mt-1.5 min-w-[10rem] rounded-lg border border-gray-300 bg-white py-1 shadow-lg shadow-gray-200/50 outline-hidden focus-visible:outline-hidden dark:border-dark-500 dark:bg-dark-700 dark:shadow-none ltr:right-0 rtl:left-0"
-              >
-              <MenuItem>
-                {({ focus }) => (
-                  <button
-                    className={clsx(
-                      "flex h-9 w-full items-center px-3 tracking-wide outline-hidden transition-colors",
-                      focus &&
-                        "bg-gray-100 text-gray-800 dark:bg-dark-600 dark:text-dark-100",
-                    )}
-                  >
-                    <span>Print</span>
-                  </button>
-                )}
-              </MenuItem>
-              <MenuItem>
-                {({ focus }) => (
-                  <button
-                    className={clsx(
-                      "flex h-9 w-full items-center px-3 tracking-wide outline-hidden transition-colors",
-                      focus &&
-                        "bg-gray-100 text-gray-800 dark:bg-dark-600 dark:text-dark-100",
-                    )}
-                  >
-                    <span>Export as CSV</span>
-                  </button>
-                )}
-              </MenuItem>
-            </Transition>
-          </Menu>
-          </div>
-        ) : (
-          <div className="flex space-x-2 items-center">
-            {onCreateUser && canCreate && (
-              <Button
-                onClick={onCreateUser}
-                color="primary"
-                size="sm"
-                className="h-7 space-x-1.5 rounded-md px-2.5 text-xs font-medium shrink-0"
-              >
-                <PlusIcon className="size-3.5" />
-                <span>Create User</span>
-              </Button>
-            )}
-            <Button
-              variant="outlined"
-              className="h-8 space-x-2 rounded-md px-3 text-xs "
-            >
-              <PrinterIcon className="size-4" />
-              <span>Print</span>
-            </Button>
-
-            <Menu
-              as="div"
-              className="relative inline-block whitespace-nowrap text-left"
-            >
-              <MenuButton
-                as={Button}
-                variant="outlined"
-                className="h-8 space-x-2 rounded-md px-3 text-xs "
-              >
-                <span>Export</span>
-                <ChevronUpDownIcon className="size-4" />
-              </MenuButton>
-              <Transition
-                as={MenuItems}
-                enter="transition ease-out"
-                enterFrom="opacity-0 translate-y-2"
-                enterTo="opacity-100 translate-y-0"
-                leave="transition ease-in"
-                leaveFrom="opacity-100 translate-y-0"
-                leaveTo="opacity-0 translate-y-2"
-                className="absolute z-100 mt-1.5 min-w-[10rem] rounded-lg border border-gray-300 bg-white py-1 shadow-lg shadow-gray-200/50 outline-hidden focus-visible:outline-hidden dark:border-dark-500 dark:bg-dark-700 dark:shadow-none ltr:right-0 rtl:left-0"
-              >
-                <MenuItem>
-                  {({ focus }) => (
-                    <button
-                      className={clsx(
-                        "flex h-9 w-full items-center px-3 tracking-wide outline-hidden transition-colors",
-                        focus &&
-                          "bg-gray-100 text-gray-800 dark:bg-dark-600 dark:text-dark-100",
-                      )}
-                    >
-                      <span>Export as PDF</span>
-                    </button>
-                  )}
-                </MenuItem>
-                <MenuItem>
-                  {({ focus }) => (
-                    <button
-                      className={clsx(
-                        "flex h-9 w-full items-center px-3 tracking-wide outline-hidden transition-colors",
-                        focus &&
-                          "bg-gray-100 text-gray-800 dark:bg-dark-600 dark:text-dark-100",
-                      )}
-                    >
-                      <span>Export as CSV</span>
-                    </button>
-                  )}
-                </MenuItem>
-              </Transition>
-            </Menu>
-          </div>
+        <h2 className="text-xl font-semibold text-gray-800 dark:text-dark-50">
+          Users
+        </h2>
+        {onCreateUser && canCreate && (
+          <Button onClick={onCreateUser} color="primary" className="gap-2">
+            <PlusIcon className="size-4" />
+            Create User
+          </Button>
         )}
       </div>
-
       {isXs ? (
         <>
           <div
@@ -238,7 +95,7 @@ function SearchInput({ table }) {
         root: "shrink-0",
         input: "text-xs ring-primary-500/50 focus:ring-3",
       }}
-      placeholder="Search users..."
+      aria-label="Search users" placeholder="Search users..."
     />
   );
 }
@@ -254,6 +111,7 @@ function ViewTypeSelect({ table }) {
     >
       <Button
         data-tooltip
+        aria-label="List view" aria-pressed={viewType === "list"}
         data-tooltip-content="List View"
         data-tab-item
         className={clsx(
@@ -277,6 +135,7 @@ function ViewTypeSelect({ table }) {
 
       <Button
         data-tooltip
+        aria-label="Grid view" aria-pressed={viewType === "grid"}
         data-tooltip-content="Grid View"
         data-tab-item
         className={clsx(

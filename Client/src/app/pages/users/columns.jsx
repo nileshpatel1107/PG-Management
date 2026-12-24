@@ -13,11 +13,11 @@ const columnHelper = createColumnHelper();
 export const columns = [
   columnHelper.accessor((row) => row.isActive, {
     id: "status",
-    header: "Stat",
+    header: "Status",
     label: "Status",
     cell: StatusCell,
   }),
-  columnHelper.accessor((row) => row.email || row.name || "Unknown", {
+  columnHelper.accessor((row) => row.name || row.email || "Unknown", {
     id: "name",
     header: "Name",
     label: "Name",
