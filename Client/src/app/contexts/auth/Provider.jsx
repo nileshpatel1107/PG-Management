@@ -232,6 +232,7 @@ export function AuthProvider({ children }) {
     <AuthContext
       value={{
         ...state,
+        updateProfile: (user) => dispatch({ type: "LOGIN_SUCCESS", payload: { user } }),
         login,
         logout,
       }}

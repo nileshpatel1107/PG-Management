@@ -9,6 +9,7 @@ public interface IUserService
     Task<IEnumerable<UserDto>> GetAllUsersAsync();
     Task<UserDto> CreateUserAsync(CreateUserRequest request, Role currentUserRole, Guid? currentUserPGId);
     Task<UserDto> UpdateUserAsync(Guid userId, UpdateUserRequest request, Role currentUserRole, Guid? currentUserPGId);
+    Task<UserDto> UpdateProfileAsync(Guid userId, UpdateProfileRequest request);
     Task DeleteUserAsync(Guid userId, Role currentUserRole);
 }
 

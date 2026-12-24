@@ -44,6 +44,11 @@ export const userApi = {
     return response.data;
   },
 
+  updateProfile: async (profileData) => {
+    const response = await http.put("/users/me", profileData);
+    return response.data;
+  },
+
   /**
    * Delete user
    * @param {string|number} id - User ID

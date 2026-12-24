@@ -1,3 +1,4 @@
+import { useSearchParams } from "react-router";
 import { SearchableTable } from "components/shared/table/SearchableTable";
 // Import Dependencies
 import { useMemo, useState, useCallback, useEffect } from "react";
@@ -45,7 +46,9 @@ export default function ComplaintsPage() {
   const { user: currentUser } = useAuthContext();
   const [complaints, setComplaints] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const isFormOpen = params.get("new") === "1" && ["Tenant", 4].includes(currentUser?.role);
+  const setIsFormOpen = (open) => setParams(open ? { new: "1" } : {}, { replace: true });
 
   const fetchComplaints = useCallback(async () => {
     try {

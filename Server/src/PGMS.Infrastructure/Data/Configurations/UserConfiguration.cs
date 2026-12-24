@@ -36,6 +36,9 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
 
         builder.Property(u => u.PGId)
             .HasColumnName("pg_id");
+        builder.Property(u => u.FullName).HasColumnName("full_name").HasMaxLength(200);
+        builder.Property(u => u.Phone).HasColumnName("phone").HasMaxLength(30);
+        builder.Property(u => u.Address).HasColumnName("address").HasMaxLength(1000);
 
         builder.Property(u => u.CreatedAt)
             .HasColumnName("created_at")

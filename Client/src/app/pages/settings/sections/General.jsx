@@ -1,181 +1,99 @@
-// Import Dependencies
-import { PhoneIcon, XMarkIcon } from "@heroicons/react/20/solid";
-import { EnvelopeIcon, UserIcon } from "@heroicons/react/24/outline";
 import { useState } from "react";
-import { HiPencil } from "react-icons/hi";
+import { Avatar, Button, Input } from "components/ui";
+import { useAuthContext } from "app/contexts/auth/context";
+import { userApi } from "server/api";
 
-// Local Imports
-import { PreviewImg } from "components/shared/PreviewImg";
-import { Avatar, Button, Input, Upload } from "components/ui";
-
-// ----------------------------------------------------------------------
+const fields = [
+  ["fullName", "Full name", "text", 200],
+  ["email", "Email", "email", 255],
+  ["phone", "Phone number", "tel", 30],
+  ["address", "Address", "text", 1000],
+];
 
 export default function General() {
-  const [avatar, setAvatar] = useState(null);
+  const { user: details, updateProfile } = useAuthContext();
+  const [draft, setDraft] = useState({});
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState("");
+  const isStudent = ["Tenant", 4].includes(details?.role);
+  const formatDate = (date) => date ? new Date(date).toLocaleDateString("en-IN") : "Not set";
+  const value = (key) => draft[key] ?? details?.[key] ?? "";
+  const changed = fields.some(([key]) => value(key) !== (details?.[key] ?? ""));
+
+  async function save(event) {
+    event.preventDefault();
+    setSaving(true);
+    try {
+      const profile = Object.fromEntries(fields.map(([key]) => [key, value(key).trim()]));
+      const response = await userApi.updateProfile(profile);
+      updateProfile(response.data ?? response);
+      setDraft({});
+      setNotice("Profile saved.");
+    } catch (error) {
+      setNotice(error.message || "Could not save your profile. Please try again.");
+    } finally {
+      setSaving(false);
+    }
+  }
 
   return (
-    <div className="w-full max-w-3xl 2xl:max-w-5xl">
-      <h5 className="text-lg font-medium text-gray-800 dark:text-dark-50">
-        General
-      </h5>
-      <p className="mt-0.5 text-balance text-sm text-gray-500 dark:text-dark-200">
-        Update your account settings.
-      </p>
-      <div className="my-5 h-px bg-gray-200 dark:bg-dark-500" />
-      <div className="mt-4 flex flex-col space-y-1.5">
-        <span className="text-base font-medium text-gray-800 dark:text-dark-100">
-          Avatar
-        </span>
-        <Avatar
-          size={20}
-          imgComponent={PreviewImg}
-          imgProps={{ file: avatar }}
-          src="/images/200x200.png"
-          classNames={{
-            root: "rounded-xl ring-primary-600 ring-offset-[3px] ring-offset-white transition-all hover:ring-3 dark:ring-primary-500 dark:ring-offset-dark-700",
-            display: "rounded-xl",
-          }}
-          indicator={
-            <div className="absolute bottom-0 right-0 -m-1 flex items-center justify-center rounded-full bg-white dark:bg-dark-700">
-              {avatar ? (
-                <Button
-                  onClick={() => setAvatar(null)}
-                  isIcon
-                  className="size-6 rounded-full"
-                >
-                  <XMarkIcon className="size-4" />
-                </Button>
-              ) : (
-                <Upload name="avatar" onChange={setAvatar} accept="image/*">
-                  {({ ...props }) => (
-                    <Button isIcon className="size-6 rounded-full" {...props}>
-                      <HiPencil className="size-3.5" />
-                    </Button>
-                  )}
-                </Upload>
-              )}
-            </div>
-          }
-        />
-      </div>
-      <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 [&_.prefix]:pointer-events-none">
-        <Input
-          placeholder="Enter Nickname"
-          label="Display name"
-          className="rounded-xl"
-          prefix={<UserIcon className="size-4.5" />}
-        />
-        <Input
-          placeholder="Enter FullName"
-          label="Full name"
-          className="rounded-xl"
-          prefix={<UserIcon className="size-4.5" />}
-        />
-        <Input
-          placeholder="Enter Email"
-          label="Email"
-          className="rounded-xl"
-          prefix={<EnvelopeIcon className="size-4.5" />}
-        />
-        <Input
-          placeholder="Phone Number"
-          label="Phone Number"
-          className="rounded-xl"
-          prefix={<PhoneIcon className="size-4.5" />}
-        />
-      </div>
-      <div className="my-7 h-px bg-gray-200 dark:bg-dark-500" />
-      <div>
-        <div>
-          <p className="text-base font-medium text-gray-800 dark:text-dark-100">
-            Linked Accounts
-          </p>
-          <p className="mt-0.5">
-            Manage your linked accounts and their permissions.
-          </p>
-        </div>
-        <div>
-          <div className="mt-4 flex items-center justify-between space-x-2 ">
-            <div className="flex min-w-0 items-center space-x-4 ">
-              <div className="size-12">
-                <img
-                  className="h-full w-full"
-                  src="/images/logos/google.svg"
-                  alt="logo"
-                />
-              </div>
-              <p className="truncate font-medium">Sign In with Google</p>
-            </div>
-            <Button
-              className="h-8 rounded-full px-3 text-xs-plus"
-              variant="outlined"
-            >
-              Connect
-            </Button>
-          </div>
-          <div className="mt-4 flex items-center justify-between space-x-2 ">
-            <div className="flex min-w-0 items-center space-x-4 ">
-              <div className="size-12">
-                <img
-                  className="h-full w-full"
-                  src="/images/logos/github-round.svg"
-                  alt="logo"
-                />
-              </div>
-              <p className="truncate font-medium">Sign In with Github</p>
-            </div>
-            <Button
-              className="h-8 rounded-full px-3 text-xs-plus"
-              variant="outlined"
-            >
-              Connect
-            </Button>
-          </div>
-          <div className="mt-4 flex items-center justify-between space-x-2 ">
-            <div className="flex min-w-0 items-center space-x-4 ">
-              <div className="size-12">
-                <img
-                  className="h-full w-full"
-                  src="/images/logos/instagram-round.svg"
-                  alt="logo"
-                />
-              </div>
-              <p className="truncate font-medium">Sign In with Instagram</p>
-            </div>
-            <Button
-              className="h-8 rounded-full px-3 text-xs-plus"
-              variant="outlined"
-            >
-              Connect
-            </Button>
-          </div>
-          <div className="mt-4 flex items-center justify-between space-x-2 ">
-            <div className="flex min-w-0 items-center space-x-4 ">
-              <div className="size-12">
-                <img
-                  className="h-full w-full"
-                  src="/images/logos/discord-round.svg"
-                  alt="logo"
-                />
-              </div>
-              <p className="truncate font-medium">Sign In with Discord</p>
-            </div>
-            <Button
-              className="h-8 rounded-full px-3 text-xs-plus"
-              variant="outlined"
-            >
-              {" "}
-              Connect
-            </Button>
-          </div>
+    <div className="mx-auto max-w-3xl">
+      <div className="flex items-center gap-4">
+        <Avatar size={14} name={details?.fullName || details?.email} initialColor="auto" />
+        <div className="min-w-0">
+          <h3 className="text-lg font-semibold text-gray-800 dark:text-dark-50">Your profile</h3>
+          <p className="truncate text-sm text-gray-500 dark:text-dark-200">{details?.email}</p>
         </div>
       </div>
-      <div className="mt-8 flex justify-end space-x-3 ">
-        <Button className="min-w-[7rem]">Cancel</Button>
-        <Button className="min-w-[7rem]" color="primary">
-          Save
-        </Button>
-      </div>
+      <form onSubmit={save} className="mt-5 space-y-5">
+        <div className="grid gap-4 sm:grid-cols-2">
+          {fields.map(([key, label, type, length]) => (
+            <Input key={key} label={label} type={type} name={key} maxLength={length}
+              required={key === "email"} value={value(key)} disabled={saving}
+              onChange={(e) => {
+                setDraft({ ...draft, [key]: e.target.value });
+                setNotice("");
+              }}
+            />
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center justify-end gap-3">
+          <p role="status" className="me-auto text-sm">{notice}</p>
+          <Button type="button" variant="outlined" disabled={!changed || saving}
+            onClick={() => { setDraft({}); setNotice(""); }}>Cancel</Button>
+          <Button type="submit" color="primary" disabled={!changed || saving}>
+            {saving ? "Saving..." : "Save changes"}
+          </Button>
+        </div>
+      </form>
+      {isStudent && (
+        <div className="mt-7">
+          <h6 className="text-base font-medium text-gray-800 dark:text-dark-100">Accommodation and contacts</h6>
+          <p className="mt-0.5 text-sm text-gray-500 dark:text-dark-300">
+            Details captured during PG onboarding.
+          </p>
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {[
+              ["Date of Birth", formatDate(details?.dateOfBirth)],
+              ["Joining Date", formatDate(details?.joinDate)],
+              ["Monthly Rent", details?.monthlyRent != null ? `\u20B9${Number(details.monthlyRent).toLocaleString("en-IN")}` : "Not set"],
+              ["Room", details?.roomNumber || "Not assigned"],
+              ["Bed", details?.bedNumber || "Not assigned"],
+              ["Document", details?.documentType ? `${details.documentType}${details.documentNumber ? ` • ${details.documentNumber}` : ""}` : "Not set"],
+              ["Guardian", [details?.guardianName, details?.guardianRelation].filter(Boolean).join(" • ") || "Not set"],
+              ["Guardian Phone", details?.guardianPhone || "Not set"],
+              ["Emergency Contact", [details?.emergencyContactName, details?.emergencyContactRelation].filter(Boolean).join(" • ") || "Not set"],
+              ["Emergency Phone", details?.emergencyContactPhone || "Not set"],
+              ["Family Details", details?.familyDetails || "Not set"],
+            ].map(([label, value]) => (
+              <div key={label} className="rounded-lg border border-gray-200 p-3 dark:border-dark-500">
+                <p className="text-xs text-gray-500 dark:text-dark-300">{label}</p>
+                <p className="mt-1 wrap-anywhere text-sm font-medium text-gray-800 dark:text-dark-100">{value}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

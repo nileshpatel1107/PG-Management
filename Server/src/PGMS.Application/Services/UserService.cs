@@ -28,7 +28,35 @@ public class UserService : IUserService
             throw new KeyNotFoundException("User not found");
         }
 
-        return _mapper.Map<UserDto>(user);
+        var dto = _mapper.Map<UserDto>(user);
+        if (user.Role == Role.Tenant)
+        {
+            var tenants = await _unitOfWork.Tenants.FindAsync(t => t.UserId == userId);
+            var tenant = tenants.FirstOrDefault();
+            if (tenant != null)
+            {
+                dto.FullName = tenant.FullName ?? user.FullName;
+                dto.Phone = tenant.Phone ?? user.Phone;
+                dto.Address = tenant.Address ?? user.Address;
+                dto.MonthlyRent = tenant.MonthlyRent;
+                dto.RoomNumber = tenant.RoomNumber;
+                dto.BedNumber = tenant.BedNumber;
+                dto.JoinDate = tenant.JoinDate;
+                dto.DateOfBirth = tenant.DateOfBirth;
+                dto.DocumentType = tenant.DocumentType;
+                dto.DocumentNumber = tenant.DocumentNumber;
+                dto.DocumentUrl = tenant.DocumentUrl;
+                dto.GuardianName = tenant.GuardianName;
+                dto.GuardianPhone = tenant.GuardianPhone;
+                dto.GuardianRelation = tenant.GuardianRelation;
+                dto.EmergencyContactName = tenant.EmergencyContactName;
+                dto.EmergencyContactPhone = tenant.EmergencyContactPhone;
+                dto.EmergencyContactRelation = tenant.EmergencyContactRelation;
+                dto.FamilyDetails = tenant.FamilyDetails;
+            }
+        }
+
+        return dto;
     }
 
     public async Task<IEnumerable<UserDto>> GetAllUsersAsync()
@@ -97,7 +125,10 @@ public class UserService : IUserService
             PasswordHash = _passwordHasher.HashPassword(request.Password),
             Role = request.Role,
             IsActive = request.IsActive,
-            PGId = request.PGId
+            PGId = request.PGId,
+            FullName = request.FullName,
+            Phone = request.Phone,
+            Address = request.Address,
         };
 
         await _unitOfWork.Users.AddAsync(user);
@@ -157,6 +188,44 @@ public class UserService : IUserService
             DateTimeKind.Local => value.ToUniversalTime(),
             _ => DateTime.SpecifyKind(value, DateTimeKind.Utc),
         };
+    }
+
+    public async Task<UserDto> UpdateProfileAsync(Guid userId, UpdateProfileRequest request)
+    {
+        var user = await _unitOfWork.Users.GetByIdAsync(userId);
+        if (user == null)
+        {
+            throw new KeyNotFoundException("User not found");
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.Email))
+        {
+            var existing = await _unitOfWork.Users.FindAsync(u => u.Email == request.Email && u.Id != userId);
+            if (existing.Any())
+            {
+                throw new InvalidOperationException("User with this email already exists");
+            }
+            user.Email = request.Email.Trim();
+        }
+
+        user.FullName = request.FullName?.Trim();
+        user.Phone = request.Phone?.Trim();
+        user.Address = request.Address?.Trim();
+
+        if (user.Role == Role.Tenant)
+        {
+            var tenants = await _unitOfWork.Tenants.FindAsync(t => t.UserId == userId);
+            var tenant = tenants.FirstOrDefault();
+            if (tenant != null)
+            {
+                tenant.FullName = request.FullName?.Trim();
+                tenant.Phone = request.Phone?.Trim();
+                tenant.Address = request.Address?.Trim();
+            }
+        }
+
+        await _unitOfWork.SaveChangesAsync();
+        return await GetCurrentUserAsync(userId);
     }
 
     public async Task<UserDto> UpdateUserAsync(Guid userId, UpdateUserRequest request, Role currentUserRole, Guid? currentUserPGId)

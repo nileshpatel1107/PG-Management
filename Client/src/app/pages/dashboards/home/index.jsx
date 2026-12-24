@@ -15,7 +15,7 @@ import {
 
 import { Page } from "components/shared/Page";
 import { Button, Card, Spinner } from "components/ui";
-import { pgApi, roomApi } from "server/api";
+import { complaintApi, pgApi, roomApi } from "server/api";
 import { useThemeContext } from "app/contexts/theme/context";
 import { useAuthContext } from "app/contexts/auth/context";
 import { Link } from "react-router";
@@ -36,6 +36,7 @@ const formatCurrency = (value) =>
 
 function StudentDashboard() {
   const { user: currentUser } = useAuthContext();
+  const [openRequests, setOpenRequests] = useState(null);
   const [assignedPG, setAssignedPG] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -58,6 +59,12 @@ function StudentDashboard() {
     };
 
     loadAssignedPG();
+    complaintApi.getMyComplaints().then((response) => {
+      const active = unwrapResponse(response).filter(({ status }) =>
+        ["Pending", "InProgress", 1, 2].includes(status),
+      );
+      setOpenRequests(active.length);
+    }).catch(() => setOpenRequests(null));
   }, [currentUser?.pgId]);
 
   if (loading) {
@@ -68,14 +75,14 @@ function StudentDashboard() {
     );
   }
 
-  const studentName = currentUser?.email?.split("@")[0] || "Student";
+  const studentName = currentUser?.fullName || currentUser?.email?.split("@")[0] || "Student";
 
   return (
     <Page title="Student Dashboard">
       <div className="transition-content w-full px-(--margin-x) pt-5 lg:pt-6">
         <div className="min-w-0 space-y-5">
           <Welcome student label="Student Portal" title={`Welcome, ${studentName}`} description="Your accommodation overview and requests">
-            <Button component={Link} to="/complaints/my" unstyled className="rounded-lg bg-white px-4 py-2 font-medium text-indigo-800 hover:bg-indigo-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">Raise Request</Button>
+            <Button component={Link} to="/complaints/my?new=1" unstyled className="rounded-lg bg-white px-4 py-2 font-medium text-indigo-800 hover:bg-indigo-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">Raise a complaint</Button>
           </Welcome>
 
           <Card className="overflow-hidden">
@@ -88,7 +95,7 @@ function StudentDashboard() {
               </div>
             </div>
             <div className="grid gap-px bg-gray-150 dark:bg-dark-500 sm:grid-cols-3">
-              {[["Room", "Assigned on request"], ["Bed", "Assigned on request"], ["Status", "Active"]].map(([label, value]) => (
+              {[["Room", currentUser?.roomNumber || "Not assigned"], ["Bed", currentUser?.bedNumber || "Not assigned"], ["Account", currentUser?.isActive ? "Active" : "Inactive"]].map(([label, value]) => (
                 <div key={label} className="bg-white p-5 dark:bg-dark-700">
                   <p className="text-xs uppercase tracking-wide text-gray-500 dark:text-dark-300">{label}</p>
                   <p className="mt-2 font-medium text-gray-800 dark:text-dark-100">{value}</p>
@@ -99,9 +106,9 @@ function StudentDashboard() {
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             {[
-              [CalendarDaysIcon, "Move-in Date", "Contact admin", "bg-primary-50 text-primary-600 dark:bg-primary-500/15 dark:text-primary-400"],
-              [BanknotesIcon, "Monthly Rent", "Not assigned", "bg-teal-50 text-teal-600 dark:bg-teal-500/15 dark:text-teal-400"],
-              [WrenchScrewdriverIcon, "Open Requests", "View complaints", "bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400"],
+              [CalendarDaysIcon, "Move-in date", currentUser?.joinDate ? new Date(currentUser.joinDate).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "Not recorded", "bg-primary-50 text-primary-600 dark:bg-primary-500/15 dark:text-primary-400"],
+              [BanknotesIcon, "Monthly rent", currentUser?.monthlyRent != null ? formatCurrency(currentUser.monthlyRent) : "Not recorded", "bg-teal-50 text-teal-600 dark:bg-teal-500/15 dark:text-teal-400"],
+              [WrenchScrewdriverIcon, "Open requests", openRequests ?? "Unavailable", "bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400"],
             ].map(([Icon, label, value, color]) => (
               <Card key={label} className="p-5">
                 <div className="flex items-center gap-3">
@@ -119,7 +126,7 @@ function StudentDashboard() {
 
           <Card className="p-5">
             <h3 className="font-medium text-gray-800 dark:text-dark-100">Quick Actions</h3>
-            <div className="mt-4 grid gap-3 sm:grid-cols-3">
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
               <Button component={Link} to="/complaints/my" variant="outlined">My Complaints</Button>
               <Button component={Link} to="/settings/general" variant="outlined">My Profile</Button>
             </div>
@@ -282,7 +289,7 @@ function DashboardHome() {
       iconClass: "bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400",
     },
     {
-      label: "Monthly Revenue",
+      label: "Estimated monthly rent",
       value: formatCurrency(analytics.monthlyRevenue),
       icon: BanknotesIcon,
       iconClass: "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400",

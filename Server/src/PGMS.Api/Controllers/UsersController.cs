@@ -64,6 +64,40 @@ public class UsersController : ControllerBase
         }
     }
 
+    [HttpPut("me")]
+    public async Task<ActionResult<ApiResponse<UserDto>>> UpdateProfile([FromBody] UpdateProfileRequest request)
+    {
+        var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier);
+        if (userIdClaim == null || !Guid.TryParse(userIdClaim.Value, out var userId))
+        {
+            return Unauthorized(new ApiResponse<UserDto>
+            {
+                Success = false,
+                Message = "Invalid user token",
+                Data = null
+            });
+        }
+
+        try
+        {
+            var result = await _userService.UpdateProfileAsync(userId, request);
+            return Ok(new ApiResponse<UserDto>
+            {
+                Success = true,
+                Message = "Profile updated successfully",
+                Data = result
+            });
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new ApiResponse<UserDto> { Success = false, Message = ex.Message, Data = null });
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new ApiResponse<UserDto> { Success = false, Message = ex.Message, Data = null });
+        }
+    }
+
     [HttpGet]
     [Authorize(Roles = "SuperAdmin,PGAdmin")]
     public async Task<ActionResult<ApiResponse<IEnumerable<UserDto>>>> GetAllUsers()
