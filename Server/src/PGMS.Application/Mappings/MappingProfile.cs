@@ -13,7 +13,7 @@ public class MappingProfile : Profile
     {
         CreateMap<User, UserDto>();
         CreateMap<PG, PGDto>();
-        CreateMap<Room, RoomDto>();
+        CreateMap<Room, RoomDto>().ForMember(d => d.OccupiedBedNumbers, o => o.Ignore());
         CreateMap<Complaint, ComplaintDto>();
     }
 }

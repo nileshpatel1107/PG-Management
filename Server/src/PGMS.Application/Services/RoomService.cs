@@ -50,19 +50,25 @@ public class RoomService : IRoomService
         await _unitOfWork.Rooms.AddAsync(room);
         await _unitOfWork.SaveChangesAsync();
 
-        return _mapper.Map<RoomDto>(room);
+        var result = _mapper.Map<RoomDto>(room);
+        await RoomBeds.PopulateAsync(_unitOfWork, new[] { result });
+        return result;
     }
 
     public async Task<IEnumerable<RoomDto>> GetRoomsByPGIdAsync(Guid pgId)
     {
         var rooms = await _unitOfWork.Rooms.FindAsync(r => r.PGId == pgId && !r.IsDeleted);
-        return _mapper.Map<IEnumerable<RoomDto>>(rooms);
+        var result = _mapper.Map<List<RoomDto>>(rooms);
+        await RoomBeds.PopulateAsync(_unitOfWork, result);
+        return result;
     }
 
     public async Task<IEnumerable<RoomDto>> GetAllRoomsAsync()
     {
         var rooms = await _unitOfWork.Rooms.FindAsync(r => !r.IsDeleted);
-        return _mapper.Map<IEnumerable<RoomDto>>(rooms);
+        var result = _mapper.Map<List<RoomDto>>(rooms);
+        await RoomBeds.PopulateAsync(_unitOfWork, result);
+        return result;
     }
 
     public async Task<RoomDto> GetRoomByIdAsync(Guid id)
@@ -72,7 +78,9 @@ public class RoomService : IRoomService
         {
             throw new KeyNotFoundException("Room not found");
         }
-        return _mapper.Map<RoomDto>(room);
+        var result = _mapper.Map<RoomDto>(room);
+        await RoomBeds.PopulateAsync(_unitOfWork, new[] { result });
+        return result;
     }
 
     public async Task<RoomDto> UpdateRoomAsync(Guid id, UpdateRoomRequest request)
@@ -81,6 +89,16 @@ public class RoomService : IRoomService
         if (room == null || room.IsDeleted)
         {
             throw new KeyNotFoundException("Room not found");
+        }
+
+        var current = await GetRoomByIdAsync(id);
+        if (current.OccupiedBeds > 0)
+        {
+            if (!string.IsNullOrWhiteSpace(request.RoomNumber) && request.RoomNumber.Trim() != room.RoomNumber)
+                throw new InvalidOperationException("Move the occupants before renaming this room.");
+            if (request.Capacity is int capacity && capacity < room.Capacity &&
+                (current.OccupiedBedNumbers == null || current.OccupiedBedNumbers.Any(n => n > capacity)))
+                throw new InvalidOperationException("An occupied bed cannot be removed.");
         }
 
         if (!string.IsNullOrWhiteSpace(request.RoomNumber))
@@ -132,7 +150,9 @@ public class RoomService : IRoomService
         room.UpdatedAt = DateTime.UtcNow;
         await _unitOfWork.SaveChangesAsync();
 
-        return _mapper.Map<RoomDto>(room);
+        var result = _mapper.Map<RoomDto>(room);
+        await RoomBeds.PopulateAsync(_unitOfWork, new[] { result });
+        return result;
     }
 
     public async Task<bool> DeleteRoomAsync(Guid id)
@@ -142,6 +162,9 @@ public class RoomService : IRoomService
         {
             throw new KeyNotFoundException("Room not found");
         }
+
+        if ((await GetRoomByIdAsync(id)).OccupiedBeds > 0)
+            throw new InvalidOperationException("Move the occupants before deleting this room.");
 
         room.IsDeleted = true;
         room.UpdatedAt = DateTime.UtcNow;

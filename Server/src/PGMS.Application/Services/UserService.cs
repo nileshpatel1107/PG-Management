@@ -104,6 +104,7 @@ public class UserService : IUserService
 
         if (request.Role == Role.Tenant && request.PGId.HasValue)
         {
+            await RoomBeds.ValidateAssignmentAsync(_unitOfWork, request.PGId.Value, request.RoomNumber, request.BedNumber);
             await _unitOfWork.Tenants.AddAsync(new Tenant
             {
                 UserId = user.Id,

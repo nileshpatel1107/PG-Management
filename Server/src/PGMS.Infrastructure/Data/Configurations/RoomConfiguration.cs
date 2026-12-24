@@ -81,7 +81,7 @@ public class RoomConfiguration : IEntityTypeConfiguration<Room>
             .HasColumnName("created_at")
             .IsRequired();
 
-        builder.Property(r => r.UpdatedAt)
+        builder.Property(r => r.UpdatedAt).IsConcurrencyToken()
             .HasColumnName("updated_at");
 
         builder.Property(r => r.IsDeleted)
