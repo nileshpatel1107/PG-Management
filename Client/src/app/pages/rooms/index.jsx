@@ -120,7 +120,7 @@ export default function RoomsPage() {
       // Search filter
       const matchesSearch = 
         !searchQuery ||
-        room.roomNumber.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        String(room.roomNumber).toLowerCase().includes(searchQuery.toLowerCase()) ||
         (room.description && room.description.toLowerCase().includes(searchQuery.toLowerCase())) ||
         (room.roomType && room.roomType.toLowerCase().includes(searchQuery.toLowerCase()));
 
@@ -169,7 +169,7 @@ export default function RoomsPage() {
           {/* Header */}
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h2 className="text-xl font-medium tracking-wide text-gray-800 dark:text-dark-50 lg:text-2xl">
+              <h2 className="text-xl font-semibold text-gray-800 dark:text-dark-50">
                 Room Management
               </h2>
               <p className="mt-1 text-sm text-gray-600 dark:text-dark-300">
@@ -186,7 +186,7 @@ export default function RoomsPage() {
 
           {/* Statistics Cards */}
           {rooms.length > 0 && (
-            <Box className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-5">
+            <Box className="grid grid-cols-2 gap-3 lg:grid-cols-5 [&>*:first-child]:col-span-2 lg:[&>*:first-child]:col-span-1">
               <Card className="p-4">
                 <Box className="text-sm text-gray-600 dark:text-dark-300">Total Rooms</Box>
                 <Box className="mt-1 text-2xl font-semibold text-gray-800 dark:text-dark-100">
@@ -225,7 +225,7 @@ export default function RoomsPage() {
             <Card className="p-4">
               <div className="space-y-4">
                 {/* PG Selector */}
-                <div className="w-full max-w-xs">
+                <div className="w-full sm:max-w-xs">
                   <Select
                     label="Select PG"
                     data={pgOptions}
@@ -235,11 +235,11 @@ export default function RoomsPage() {
                 </div>
 
                 {/* Search and Filters */}
-                <div className="flex flex-col gap-4 sm:flex-row">
+                <div className="grid grid-cols-2 items-end gap-3 xl:flex">
                   {/* Search */}
-                  <div className="flex-1">
+                  <div className="col-span-2 min-w-0 flex-1">
                     <Input
-                      placeholder="Search rooms by number, type, or description..."
+                      label="Search rooms" placeholder="Number, type or description"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       prefix={<MagnifyingGlassIcon className="size-5" />}
@@ -247,7 +247,7 @@ export default function RoomsPage() {
                   </div>
 
                   {/* Status Filter */}
-                  <div className="w-full sm:w-48">
+                  <div className="w-full xl:w-40">
                     <Select
                       label="Status"
                       data={[
@@ -262,7 +262,7 @@ export default function RoomsPage() {
 
                   {/* Room Type Filter */}
                   {roomTypes.length > 0 && (
-                    <div className="w-full sm:w-48">
+                    <div className="w-full xl:w-40">
                       <Select
                         label="Room Type"
                         data={[
@@ -278,6 +278,7 @@ export default function RoomsPage() {
                   {/* View Mode Toggle */}
                   <div className="flex items-end gap-2">
                     <Button
+                      aria-label="Room grid view" aria-pressed={viewMode === "grid"}
                       variant={viewMode === "grid" ? "filled" : "outlined"}
                       isIcon
                       onClick={() => setViewMode("grid")}
@@ -286,6 +287,7 @@ export default function RoomsPage() {
                       <Squares2X2Icon className="size-5" />
                     </Button>
                     <Button
+                      aria-label="Room list view" aria-pressed={viewMode === "list"}
                       variant={viewMode === "list" ? "filled" : "outlined"}
                       isIcon
                       onClick={() => setViewMode("list")}
