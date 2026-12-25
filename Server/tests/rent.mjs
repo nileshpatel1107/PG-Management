@@ -112,3 +112,10 @@ assert.equal((await request(owner, "/rent/summary")).pending, 14300);
 assert.equal((await request(admin, "/rent?pgId=" + first.id)).summary.collected, 8700.25);
 assert.equal((await ledger(roommate)).receipts.length, 0);
 console.log("PASS concurrent collection, settlement, student view and reconciled totals");
+
+await request(admin, "/users/" + user.id, undefined, 200, "DELETE");
+assert.deepEqual(await request(owner, path), receipt);
+assert.equal((await ledger(owner)).summary.collected, 8700.25);
+assert.equal((await ledger(owner)).rows.find(x => x.tenantId === tenant).archived, true);
+await request(student, path, undefined, 401);
+console.log("PASS archived student history and revoked access");
