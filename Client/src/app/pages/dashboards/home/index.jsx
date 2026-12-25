@@ -15,21 +15,32 @@ import {
 
 import { Page } from "components/shared/Page";
 import { Button, Card, Skeleton } from "components/ui";
-import { complaintApi, pgApi, roomApi } from "server/api";
+import { complaintApi, pgApi, roomApi, rentApi } from "server/api";
 import { useThemeContext } from "app/contexts/theme/context";
 import { useAuthContext } from "app/contexts/auth/context";
 import { Link } from "react-router";
 
 import { useList, useResource, readList } from "hooks/useResource";
 import { Loading, LoadError } from "components/shared/Loading";
+import { labelMonth, money } from "../../rent/format";
 import { AnalyticsSkeleton } from "./AnalyticsSkeleton";
 
-const formatCurrency = (value) =>
-  new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 0,
-  }).format(value || 0);
+function RentMetric() {
+  const { user } = useAuthContext();
+  const student = user.role === "Tenant";
+  const { data, loading, failed, reload } = useResource(rentApi.summary);
+  if (loading) return <Loading label="Loading rent"><Skeleton className="my-1 h-5 w-20 rounded" /></Loading>;
+  if (failed) return <button onClick={reload} className="text-sm underline">Retry rent</button>;
+  const amount = student ? data.pending + data.earlierDues : data.collected;
+  return (
+    <Link to="/rent" className="block wrap-anywhere hover:underline">
+      {student && !amount && data.missingRates ? "Not set" : money(amount)}
+      <span className="mt-1 block text-xs font-normal text-gray-500 dark:text-dark-300">
+        {student ? "View rent and receipts" : labelMonth(data.month) + " rent"}
+      </span>
+    </Link>
+  );
+}
 
 function StudentDashboard() {
   const { user: currentUser } = useAuthContext();
@@ -89,7 +100,7 @@ function StudentDashboard() {
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             {[
               [CalendarDaysIcon, "Move-in date", currentUser?.joinDate ? new Date(currentUser.joinDate).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "Not recorded", "bg-primary-50 text-primary-600 dark:bg-primary-500/15 dark:text-primary-400"],
-              [BanknotesIcon, "Monthly rent", currentUser?.monthlyRent != null ? formatCurrency(currentUser.monthlyRent) : "Not recorded", "bg-teal-50 text-teal-600 dark:bg-teal-500/15 dark:text-teal-400"],
+              [BanknotesIcon, "Rent due", <RentMetric key="rent" />, "bg-teal-50 text-teal-600 dark:bg-teal-500/15 dark:text-teal-400"],
               [WrenchScrewdriverIcon, "Open requests", requests.loading ? (
                 <Loading label="Loading open requests"><Skeleton className="my-1 h-4 w-12 rounded" /></Loading>
               ) : requests.failed ? (
@@ -112,7 +123,8 @@ function StudentDashboard() {
 
           <Card className="p-5">
             <h3 className="font-medium text-gray-800 dark:text-dark-100">Quick Actions</h3>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <div className="mt-4 grid gap-3 sm:grid-cols-3">
+              <Button component={Link} to="/rent" color="primary">My rent</Button>
               <Button component={Link} to="/complaints/my" variant="outlined">My Complaints</Button>
               <Button component={Link} to="/settings/general" variant="outlined">My Profile</Button>
             </div>
@@ -163,12 +175,6 @@ function DashboardHome() {
       (sum, room) => sum + Number(room.occupiedBeds || 0),
       0,
     );
-    const monthlyRevenue = rooms.reduce(
-      (sum, room) =>
-        sum + Number(room.price || 0) * Number(room.occupiedBeds || 0),
-      0,
-    );
-
     return {
       totalCapacity,
       occupiedBeds,
@@ -176,7 +182,6 @@ function DashboardHome() {
       occupancyRate: totalCapacity
         ? Math.round((occupiedBeds / totalCapacity) * 100)
         : 0,
-      monthlyRevenue,
     };
   }, [rooms]);
 
@@ -259,8 +264,9 @@ function DashboardHome() {
       iconClass: "bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400",
     },
     {
-      label: "Estimated monthly rent",
-      value: formatCurrency(analytics.monthlyRevenue),
+      visible: isPGAdmin || isSuperAdmin,
+      label: "Rent collected",
+      value: <RentMetric />,
       icon: BanknotesIcon,
       iconClass: "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400",
     },
@@ -275,6 +281,7 @@ function DashboardHome() {
             title={isPGAdmin ? "Property Analytics" : "Analytics Overview"}
             description={isPGAdmin ? pgs.map((pg) => pg.name).join(", ") || "Assigned property" : "Property, room, occupancy, and revenue performance"}
           >
+            {(isPGAdmin || isSuperAdmin) && <Button component={Link} to="/rent" unstyled className="rounded-lg border border-white/60 px-4 py-2 font-medium text-white hover:bg-white/15">Rent collection</Button>}
             <Button component={Link} to="/pg" unstyled className="rounded-lg border border-white/60 px-4 py-2 font-medium text-white hover:bg-white/15">View Properties</Button>
             <Button component={Link} to="/rooms" unstyled className="rounded-lg bg-white px-4 py-2 font-medium text-indigo-800 hover:bg-indigo-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">Manage Rooms</Button>
           </Welcome>
@@ -284,18 +291,18 @@ function DashboardHome() {
           ) : (
             <>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                {statCards.map((stat) => {
+                {statCards.filter(stat => stat.visible !== false).map((stat) => {
                   const Icon = stat.icon;
                   return (
                     <Card key={stat.label} className="p-5">
                       <div className="flex items-center justify-between">
                         <div>
                           <p className="text-sm text-gray-500 dark:text-dark-300">{stat.label}</p>
-                          <p className="mt-2 text-2xl font-semibold text-gray-800 dark:text-dark-100">
+                          <div className="mt-2 text-xl font-semibold text-gray-800 tabular-nums dark:text-dark-100">
                             {stat.value}
-                          </p>
+                          </div>
                         </div>
-                        <div className={`grid size-12 place-items-center rounded-xl ${stat.iconClass}`}>
+                        <div className={`grid size-12 shrink-0 place-items-center rounded-xl ${stat.iconClass}`}>
                           <Icon className="size-6" />
                         </div>
                       </div>
