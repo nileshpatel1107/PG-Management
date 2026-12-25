@@ -1,0 +1,51 @@
+.rent-highlight {
+  background:
+    radial-gradient(ellipse at 100% 0%, #6b79fb 0%, transparent 66%),
+    linear-gradient(110deg, #292469, #4440bd);
+}
+.rent-highlight::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-radial-gradient(
+    circle at 100% 135%,
+    transparent 0 14px,
+    #ffffff12 15px 16px
+  );
+  mask-image: linear-gradient(90deg, transparent 20%, black);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rent-ring {
+    animation: rent-fill 0.65s ease-out;
+  }
+  @keyframes rent-fill {
+    from {
+      stroke-dashoffset: 100;
+    }
+  }
+}
+@media print {
+  body:has(.rent-receipt) > :not(#headlessui-portal-root) {
+    display: none !important;
+  }
+  html:has(.rent-receipt),
+  body:has(.rent-receipt),
+  .rent-layer:has(.rent-receipt) {
+    height: auto !important;
+    position: static !important;
+    overflow: visible !important;
+    background: white !important;
+    color: black !important;
+  }
+  .rent-receipt,
+  .rent-receipt * {
+    color: black !important;
+    background: white !important;
+    box-shadow: none !important;
+    border-color: #bbb !important;
+  }
+  .rent-receipt {
+    max-width: 100% !important;
+    break-inside: avoid;
+  }
+}

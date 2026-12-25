@@ -53,6 +53,10 @@ const protectedRoutes = {
           }),
         },
         {
+          path: "rent",
+          lazy: async () => ({ Component: (await import("app/pages/rent")).default }),
+        },
+        {
           path: "complaints",
           children: [
             { index: true, element: <Navigate to="/complaints/my" replace /> },

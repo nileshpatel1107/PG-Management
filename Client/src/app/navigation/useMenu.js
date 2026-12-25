@@ -10,10 +10,14 @@ export function useMenu() {
     const groups = [...navigation, settings].filter(({ id }) => {
       if (id === "users" || id === "property-management")
         return role === "SuperAdmin" || role === "PGAdmin";
+      if (id === "rent") return ["SuperAdmin", "PGAdmin", "Tenant"].includes(role);
       if (id === "complaints") return role === "Tenant" || role === "PGAdmin";
       return true;
     });
     return groups.map((group) => {
+      if (group.id === "rent" && role === "Tenant") {
+        return { ...group, childs: group.childs.map(item => ({ ...item, title: "My rent" })) };
+      }
       if (group.id !== "complaints" || role !== "PGAdmin") return group;
       return {
         ...group,
