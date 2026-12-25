@@ -102,6 +102,7 @@ namespace PGMS.Infrastructure.Migrations
                         .HasColumnName("title");
 
                     b.Property<DateTime?>("UpdatedAt")
+                        .IsConcurrencyToken()
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
@@ -204,6 +205,144 @@ namespace PGMS.Infrastructure.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("refresh_tokens", (string)null);
+                });
+
+            modelBuilder.Entity("PGMS.Domain.Entities.RentPayment", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Address")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("address");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<decimal>("BalanceAfter")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)")
+                        .HasColumnName("balance_after");
+
+                    b.Property<string>("Bed")
+                        .HasColumnType("text")
+                        .HasColumnName("bed");
+
+                    b.Property<Guid>("CollectedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("collected_by");
+
+                    b.Property<string>("Collector")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("collector");
+
+                    b.Property<string>("Method")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("method");
+
+                    b.Property<DateOnly>("Month")
+                        .HasColumnType("date")
+                        .HasColumnName("month");
+
+                    b.Property<Guid>("PGId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("pg_id");
+
+                    b.Property<DateOnly>("PaidOn")
+                        .HasColumnType("date")
+                        .HasColumnName("paid_on");
+
+                    b.Property<string>("Property")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("property");
+
+                    b.Property<DateTime>("RecordedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("recorded_at");
+
+                    b.Property<string>("Reference")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("reference");
+
+                    b.Property<decimal>("Rent")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)")
+                        .HasColumnName("rent");
+
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("request_id");
+
+                    b.Property<string>("Room")
+                        .HasColumnType("text")
+                        .HasColumnName("room");
+
+                    b.Property<string>("Student")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("student");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CollectedBy");
+
+                    b.HasIndex("RequestId")
+                        .IsUnique();
+
+                    b.HasIndex("PGId", "Reference")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId", "Month");
+
+                    b.ToTable("rent_payments", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_payment_amounts", "amount > 0 AND balance_after >= 0 AND balance_after + amount <= rent");
+                        });
+                });
+
+            modelBuilder.Entity("PGMS.Domain.Entities.RentRate", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<decimal?>("Amount")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<DateOnly>("FromMonth")
+                        .HasColumnType("date")
+                        .HasColumnName("from_month");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "FromMonth");
+
+                    b.ToTable("rent_rates", (string)null);
                 });
 
             modelBuilder.Entity("PGMS.Domain.Entities.RoleEntity", b =>
@@ -326,6 +465,7 @@ namespace PGMS.Infrastructure.Migrations
                         .HasColumnName("room_type");
 
                     b.Property<DateTime?>("UpdatedAt")
+                        .IsConcurrencyToken()
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
@@ -347,19 +487,23 @@ namespace PGMS.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    b.Property<Guid?>("BedId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("bed_id");
-
                     b.Property<string>("Address")
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)")
                         .HasColumnName("address");
 
+                    b.Property<Guid?>("BedId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("bed_id");
+
                     b.Property<string>("BedNumber")
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)")
                         .HasColumnName("bed_number");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
 
                     b.Property<DateTime?>("DateOfBirth")
                         .HasColumnType("timestamp with time zone")
@@ -395,6 +539,10 @@ namespace PGMS.Infrastructure.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("emergency_contact_relation");
 
+                    b.Property<DateTime?>("ExitDate")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("exit_date");
+
                     b.Property<string>("FamilyDetails")
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)")
@@ -420,9 +568,21 @@ namespace PGMS.Infrastructure.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("guardian_relation");
 
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_deleted");
+
+                    b.Property<DateTime>("JoinDate")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("join_date");
+
                     b.Property<decimal?>("MonthlyRent")
-                        .HasColumnType("numeric(10,2)")
+                        .HasColumnType("decimal(10,2)")
                         .HasColumnName("monthly_rent");
+
+                    b.Property<Guid>("PGId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("pg_id");
 
                     b.Property<string>("Phone")
                         .HasMaxLength(30)
@@ -433,26 +593,6 @@ namespace PGMS.Infrastructure.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)")
                         .HasColumnName("room_number");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at");
-
-                    b.Property<DateTime?>("ExitDate")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("exit_date");
-
-                    b.Property<bool>("IsDeleted")
-                        .HasColumnType("boolean")
-                        .HasColumnName("is_deleted");
-
-                    b.Property<DateTime>("JoinDate")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("join_date");
-
-                    b.Property<Guid>("PGId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("pg_id");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -482,14 +622,14 @@ namespace PGMS.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at");
-
                     b.Property<string>("Address")
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)")
                         .HasColumnName("address");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
 
                     b.Property<string>("Email")
                         .IsRequired()
@@ -514,16 +654,16 @@ namespace PGMS.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("pg_id");
 
-                    b.Property<string>("Phone")
-                        .HasMaxLength(30)
-                        .HasColumnType("character varying(30)")
-                        .HasColumnName("phone");
-
                     b.Property<string>("PasswordHash")
                         .IsRequired()
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)")
                         .HasColumnName("password_hash");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("phone");
 
                     b.Property<int>("Role")
                         .HasColumnType("integer")
@@ -592,6 +732,36 @@ namespace PGMS.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("PGMS.Domain.Entities.RentPayment", b =>
+                {
+                    b.HasOne("PGMS.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("CollectedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PGMS.Domain.Entities.PG", null)
+                        .WithMany()
+                        .HasForeignKey("PGId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PGMS.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("PGMS.Domain.Entities.RentRate", b =>
+                {
+                    b.HasOne("PGMS.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("PGMS.Domain.Entities.Room", b =>

@@ -27,7 +27,7 @@ public class PGConfiguration : IEntityTypeConfiguration<PG>
             .HasColumnName("owner_id")
             .IsRequired();
 
-        builder.HasIndex(p => p.OwnerId);
+        builder.HasIndex(p => p.OwnerId).IsUnique(false);
 
         builder.Property(p => p.CreatedAt)
             .HasColumnName("created_at")

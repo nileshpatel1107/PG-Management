@@ -17,6 +17,8 @@ public class ApplicationDbContext : DbContext
     public DbSet<Bed> Beds { get; set; }
     public DbSet<Tenant> Tenants { get; set; }
     public DbSet<Complaint> Complaints { get; set; }
+    public DbSet<RentPayment> RentPayments { get; set; }
+    public DbSet<RentRate> RentRates { get; set; }
     public DbSet<RoleEntity> Roles { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -39,6 +41,24 @@ public class ApplicationDbContext : DbContext
 
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
+        // Record rate changes in the same transaction as onboarding or profile edits.
+        foreach (var entry in ChangeTracker.Entries<Tenant>().ToList())
+        {
+            if (entry.State == EntityState.Added ||
+                (entry.State == EntityState.Modified && entry.Property(t => t.MonthlyRent).IsModified))
+            {
+                var rent = entry.Entity.MonthlyRent;
+                if (rent is < 0 or > 99999999.99m || (rent.HasValue && rent != decimal.Round(rent.Value, 2)))
+                    throw new InvalidOperationException("Enter a valid monthly rent with at most two decimal places.");
+                RentRates.Add(new RentRate
+                {
+                    TenantId = entry.Entity.Id,
+                    FromMonth = RentRate.Month(RentRate.Today),
+                    Amount = rent
+                });
+            }
+        }
+
         var entries = ChangeTracker.Entries<BaseEntity>();
 
         foreach (var entry in entries)
