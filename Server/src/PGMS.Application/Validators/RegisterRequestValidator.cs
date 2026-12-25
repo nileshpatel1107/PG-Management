@@ -19,8 +19,8 @@ public class RegisterRequestValidator : AbstractValidator<RegisterRequest>
 
         RuleFor(x => x.Role)
             .NotEmpty().WithMessage("Role is required")
-            .Must(role => Enum.TryParse<Domain.Enums.Role>(role, true, out _))
-            .WithMessage("Invalid role. Valid roles are: SuperAdmin, PGAdmin, Staff, Tenant");
+            .Equal(nameof(Domain.Enums.Role.Tenant), StringComparer.OrdinalIgnoreCase)
+            .WithMessage("Only students can self-register.");
     }
 }
 

@@ -21,6 +21,10 @@ public class AuthService : IAuthService
 
     public async Task<AuthResponse> RegisterAsync(RegisterRequest request)
     {
+        // Accounts with access to collections must be provisioned by an administrator.
+        if (!string.Equals(request.Role, nameof(Role.Tenant), StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Only students can self-register.");
+
         // Check if user already exists
         var existingUser = await _unitOfWork.Users.FindAsync(u => u.Email == request.Email);
         if (existingUser.Any())
@@ -33,7 +37,7 @@ public class AuthService : IAuthService
         {
             Email = request.Email,
             PasswordHash = _passwordHasher.HashPassword(request.Password),
-            Role = Enum.Parse<Role>(request.Role, true),
+            Role = Role.Tenant,
             IsActive = true
         };
 
