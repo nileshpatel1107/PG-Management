@@ -152,20 +152,23 @@ public static class SeedData
             await context.SaveChangesAsync();
         }
 
-        // Create a default SuperAdmin user if none exists
-        if (!await context.Users.AnyAsync(u => u.Role == Role.SuperAdmin))
-        {
-            var superAdmin = new User
-            {
-                Email = "admin@pgms.com",
-                PasswordHash = BCrypt.Net.BCrypt.HashPassword("Admin@123"),
-                Role = Role.SuperAdmin,
-                IsActive = true
-            };
+    }
 
-            context.Users.Add(superAdmin);
-            await context.SaveChangesAsync();
-        }
+    public static async Task EnsureAdministratorAsync(ApplicationDbContext context, string? email, string? password)
+    {
+        if (await context.Users.IgnoreQueryFilters().AnyAsync(u => u.Role == Role.SuperAdmin)) return;
+        if (string.IsNullOrWhiteSpace(email) || !System.Net.Mail.MailAddress.TryCreate(email.Trim(), out var address)
+            || address.Address != email.Trim() || address.Address.Length > 255 ||
+            string.IsNullOrWhiteSpace(password) || password.Length < 16 || System.Text.Encoding.UTF8.GetByteCount(password) > 72)
+            throw new InvalidOperationException("A fresh database requires Bootstrap__Email and Bootstrap__Password (16+ characters, max 72 UTF-8 bytes).");
+
+        context.Users.Add(new User
+        {
+            Email = address.Address,
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword(password),
+            Role = Role.SuperAdmin,
+            IsActive = true
+        });
+        await context.SaveChangesAsync();
     }
 }
-

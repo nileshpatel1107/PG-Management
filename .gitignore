@@ -24,3 +24,13 @@ dist-ssr
 *.sw?
 
 /tailux/
+
+# Deployment secrets and database archives
+.env
+.env.*
+!.env.example
+appsettings.Local.json
+*.dump
+*.backup
+*.sql.gz
+*.pgpass
