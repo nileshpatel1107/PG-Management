@@ -14,7 +14,7 @@ public class NotificationService(ApplicationDbContext db, IRentService rent)
         n.UserId == user.Id && n.PGId == user.PGId &&
         db.Tenants.Any(t => t.Id == n.TenantId && t.PGId == n.PGId && !t.PG.IsDeleted &&
             ((user.Role == Role.Tenant && t.UserId == user.Id) ||
-             (user.Role == Role.PGAdmin && t.PG.OwnerId == user.Id && n.ComplaintId != null))) &&
+             (user.Role == Role.PGAdmin && t.PG.OwnerId == user.Id && (n.ComplaintId != null || n.TransferId != null)))) &&
         (n.ComplaintId == null || db.Complaints.Any(c => c.Id == n.ComplaintId && c.TenantId == n.TenantId)));
 
     private IQueryable<Tenant> Active => db.Tenants.Where(t => t.ExitDate == null &&

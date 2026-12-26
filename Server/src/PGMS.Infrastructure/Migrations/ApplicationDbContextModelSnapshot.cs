@@ -156,6 +156,9 @@ namespace PGMS.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<Guid?>("TransferId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
 
@@ -261,6 +264,35 @@ namespace PGMS.Infrastructure.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("refresh_tokens", (string)null);
+                });
+
+            modelBuilder.Entity("PGMS.Domain.Entities.RentDestination", b =>
+                {
+                    b.Property<Guid>("PGId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Account")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Bank")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Holder")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Ifsc")
+                        .HasColumnType("text");
+
+                    b.Property<byte[]>("Qr")
+                        .HasColumnType("bytea");
+
+                    b.Property<Guid>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.HasKey("PGId");
+
+                    b.ToTable("rent_destinations", (string)null);
                 });
 
             modelBuilder.Entity("PGMS.Domain.Entities.RentPayment", b =>
@@ -399,6 +431,87 @@ namespace PGMS.Infrastructure.Migrations
                     b.HasIndex("TenantId", "FromMonth");
 
                     b.ToTable("rent_rates", (string)null);
+                });
+
+            modelBuilder.Entity("PGMS.Domain.Entities.RentTransfer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)");
+
+                    b.Property<Guid>("DestinationRevision")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Method")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateOnly>("Month")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("PGId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("PaidOn")
+                        .HasColumnType("date");
+
+                    b.Property<byte[]>("Proof")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<string>("Reason")
+                        .HasColumnType("text");
+
+                    b.Property<long?>("ReceiptId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Reference")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("ReviewedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ReviewedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Status")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Student")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("SubmittedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("SubmittedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReceiptId");
+
+                    b.HasIndex("PGId", "Reference")
+                        .IsUnique()
+                        .HasFilter("\"Status\" <> 'Rejected'");
+
+                    b.HasIndex("TenantId", "Month")
+                        .IsUnique()
+                        .HasFilter("\"Status\" = 'Pending'");
+
+                    b.HasIndex("PGId", "Status", "SubmittedAt");
+
+                    b.ToTable("rent_transfers", (string)null);
                 });
 
             modelBuilder.Entity("PGMS.Domain.Entities.RoleEntity", b =>
@@ -790,6 +903,15 @@ namespace PGMS.Infrastructure.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("PGMS.Domain.Entities.RentDestination", b =>
+                {
+                    b.HasOne("PGMS.Domain.Entities.PG", null)
+                        .WithOne()
+                        .HasForeignKey("PGMS.Domain.Entities.RentDestination", "PGId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("PGMS.Domain.Entities.RentPayment", b =>
                 {
                     b.HasOne("PGMS.Domain.Entities.User", null)
@@ -813,6 +935,20 @@ namespace PGMS.Infrastructure.Migrations
 
             modelBuilder.Entity("PGMS.Domain.Entities.RentRate", b =>
                 {
+                    b.HasOne("PGMS.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("PGMS.Domain.Entities.RentTransfer", b =>
+                {
+                    b.HasOne("PGMS.Domain.Entities.RentPayment", null)
+                        .WithMany()
+                        .HasForeignKey("ReceiptId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("PGMS.Domain.Entities.Tenant", null)
                         .WithMany()
                         .HasForeignKey("TenantId")

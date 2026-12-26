@@ -155,8 +155,14 @@ public class RentService(ApplicationDbContext db) : IRentService
         if (payment.PaidOn < month || payment.PaidOn > Today)
             throw new ArgumentException("Check the payment date.");
 
-        await using var tx = await db.Database.BeginTransactionAsync();
+        // A transfer review owns the transaction encompassing both the receipt and the decision.
+        await using var tx = db.Database.CurrentTransaction == null ? await db.Database.BeginTransactionAsync() : null;
         var tenant = await LockResident(actor, payment.TenantId);
+        // Direct entry and verified transfers share the receipt writer. Only the
+        // locked review transaction may post a pending reference.
+        if (tx != null && reference != null && await db.RentTransfers.AnyAsync(t =>
+            t.PGId == tenant.PGId && t.Status == "Pending" && t.Reference == reference))
+            throw new RentConflictException("Review this payment in the transfer queue.");
         var payments = db.RentPayments.Where(p => p.TenantId == tenant.Id && p.PGId == tenant.PGId);
         var existing = await payments.SingleOrDefaultAsync(p => p.RequestId == payment.RequestId);
         if (existing != null)
@@ -167,6 +173,9 @@ public class RentService(ApplicationDbContext db) : IRentService
             throw new RentConflictException("This request was already used for a different payment.");
         }
 
+        if (tx != null && actor.Role == Role.PGAdmin && payment.Method != "Cash" &&
+            await db.RentDestinations.AnyAsync(d => d.PGId == tenant.PGId))
+            throw new RentConflictException("Use student payment verification for digital payments.");
         var previous = await payments.Where(p => p.Month == month).OrderByDescending(p => p.Id).FirstOrDefaultAsync();
         var joined = Local(tenant.JoinDate);
         if (payment.PaidOn < joined || previous == null && (month < Month(joined) ||
@@ -196,7 +205,7 @@ public class RentService(ApplicationDbContext db) : IRentService
         try
         {
             await db.SaveChangesAsync();
-            await tx.CommitAsync();
+            if (tx != null) await tx.CommitAsync();
         }
         catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
         {

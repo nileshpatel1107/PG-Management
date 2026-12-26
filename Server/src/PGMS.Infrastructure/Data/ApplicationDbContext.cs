@@ -14,6 +14,8 @@ public class ApplicationDbContext : DbContext
         emailEnabled = bool.TryParse(config["Notifications:EmailEnabled"], out var on) && on;
     }
 
+    public DbSet<RentDestination> RentDestinations => Set<RentDestination>();
+    public DbSet<RentTransfer> RentTransfers => Set<RentTransfer>();
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<User> Users { get; set; }
     public DbSet<RefreshToken> RefreshTokens { get; set; }
@@ -32,6 +34,20 @@ public class ApplicationDbContext : DbContext
 
         // Apply all entity configurations
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);
+
+        var destinations = modelBuilder.Entity<RentDestination>();
+        destinations.ToTable("rent_destinations").HasKey(x => x.PGId);
+        destinations.Property(x => x.Revision).IsConcurrencyToken();
+        destinations.HasOne<PG>().WithOne().HasForeignKey<RentDestination>(x => x.PGId).OnDelete(DeleteBehavior.Restrict);
+        var transfers = modelBuilder.Entity<RentTransfer>();
+        transfers.ToTable("rent_transfers");
+        transfers.Property(x => x.Amount).HasPrecision(10, 2);
+        transfers.Property(x => x.Status).IsConcurrencyToken();
+        transfers.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Restrict);
+        transfers.HasOne<RentPayment>().WithMany().HasForeignKey(x => x.ReceiptId).OnDelete(DeleteBehavior.Restrict);
+        transfers.HasIndex(x => new { x.PGId, x.Status, x.SubmittedAt });
+        transfers.HasIndex(x => new { x.PGId, x.Reference }).IsUnique().HasFilter("\"Status\" <> 'Rejected'");
+        transfers.HasIndex(x => new { x.TenantId, x.Month }).IsUnique().HasFilter("\"Status\" = 'Pending'");
 
         var notices = modelBuilder.Entity<Notification>();
         notices.ToTable("notifications");
