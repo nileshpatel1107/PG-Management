@@ -6,7 +6,7 @@ namespace PGMS.Application.Services;
 
 // Bed labels are virtual slots B1..Bn. Existing bed records and student
 // assignments both contribute to availability, without exposing tenant data.
-internal static class RoomBeds
+public static class RoomBeds
 {
     private static int Parse(string? label) =>
         int.TryParse(label?.Trim().TrimStart('B', 'b'), out var number) ? number : 0;
