@@ -136,10 +136,15 @@ public class RecycleBin(ApplicationDbContext db, IUnitOfWork unit)
         }
 
         // Clearing ExitDate must not create rent for complete months spent archived.
-        if (tenant.ExitDate is DateTime exit)
+        var current = RentRate.Month(RentRate.Today);
+        if (!await db.RentRates.AnyAsync(rate => rate.TenantId == tenant.Id))
+        {
+            // Tenancies already archived during ledger rollout have no opening rate.
+            db.RentRates.Add(new RentRate { TenantId = tenant.Id, FromMonth = current, Amount = tenant.MonthlyRent });
+        }
+        else if (tenant.ExitDate is DateTime exit)
         {
             var firstSkipped = RentRate.Month(DateOnly.FromDateTime(exit.AddMinutes(330))).AddMonths(1);
-            var current = RentRate.Month(RentRate.Today);
             if (firstSkipped < current)
             {
                 db.RentRates.Add(new RentRate { TenantId = tenant.Id, FromMonth = firstSkipped, Amount = 0 });
