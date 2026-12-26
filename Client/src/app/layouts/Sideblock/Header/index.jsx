@@ -4,6 +4,7 @@ import clsx from "clsx";
 
 // Local Imports
 import SearchIcon from "assets/dualicons/search.svg?react";
+import { Notifications } from "components/template/Notifications";
 import { LanguageSelector } from "components/template/LaguageSelector";
 import { Button } from "components/ui";
 import { SidebarToggleBtn } from "components/shared/SidebarToggleBtn";
@@ -76,6 +77,7 @@ export function Header() {
             )}
           />
         </div>
+        <Notifications />
         <LanguageSelector />
         <Profile />
       </div>

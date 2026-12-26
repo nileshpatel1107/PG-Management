@@ -1,6 +1,15 @@
 import { useState } from "react";
+import {
+  Dialog,
+  DialogPanel,
+  DialogTitle,
+  DialogBackdrop,
+} from "@headlessui/react";
+import { toast } from "sonner";
+import http from "server/http";
 import PropTypes from "prop-types";
 import {
+  BellIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
   MagnifyingGlassIcon,
@@ -25,9 +34,83 @@ const colors = {
   "Not set": "neutral",
 };
 const rowGrid =
-  "grid min-w-0 items-center gap-3 @3xl:grid-cols-[minmax(0,2.1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_5rem_6.5rem]";
+  "grid min-w-0 items-center gap-3 @3xl:grid-cols-[minmax(0,2.1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_5rem_8.75rem]";
 const text = "text-gray-800 dark:text-dark-100";
 const sub = "text-xs text-gray-500 dark:text-dark-300";
+
+function Remind({ row, disabled }) {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const send = async () => {
+    setBusy(true);
+    try {
+      await http.post("/notifications/rent/" + row.tenantId);
+      toast.success("Reminder added to the student's inbox.");
+      setOpen(false);
+    } catch (e) {
+      toast.error(
+        e.response?.data?.message ||
+          "Could not send reminder. Refresh and try again.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <button
+        disabled={disabled}
+        aria-label={"Remind " + row.student}
+        title="Send rent reminder"
+        className="text-primary-600 hover:bg-primary-50 dark:text-primary-300 dark:hover:bg-dark-500 grid size-9 shrink-0 place-items-center rounded-lg"
+        onClick={() => setOpen(true)}
+      >
+        <BellIcon className="size-5" />
+      </button>
+      <Dialog
+        open={open}
+        onClose={() => !busy && setOpen(false)}
+        className="relative z-100"
+      >
+        <DialogBackdrop className="fixed inset-0 bg-gray-950/45 backdrop-blur-sm" />
+        <div className="fixed inset-0 grid place-items-center overflow-y-auto p-4">
+          <DialogPanel
+            transition
+            className="dark:bg-dark-800 w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl data-closed:scale-95 data-closed:opacity-0 motion-safe:transition"
+          >
+            <BellIcon className="bg-primary-500/10 text-primary-500 mb-4 size-10 rounded-xl p-2" />
+            <DialogTitle className="text-lg font-semibold">
+              Send rent reminder?
+            </DialogTitle>
+            <p className="mt-2 text-sm break-words">
+              We will notify <strong>{row.student}</strong> about their total
+              unpaid rent across all months. Email is included when enabled.
+            </p>
+            <p className="dark:text-dark-300 mt-3 text-xs text-gray-500">
+              Limit of one reminder per student per day.
+            </p>
+            <div className="mt-6 flex justify-end gap-2">
+              <Button
+                variant="outlined"
+                disabled={busy}
+                onClick={() => setOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button color="primary" disabled={busy} onClick={send}>
+                {busy ? "Sending..." : "Send reminder"}
+              </Button>
+            </div>
+          </DialogPanel>
+        </div>
+      </Dialog>
+    </>
+  );
+}
+Remind.propTypes = {
+  row: PropTypes.object.isRequired,
+  disabled: PropTypes.bool,
+};
 
 function Person({ row, student }) {
   return (
@@ -333,21 +416,26 @@ export function Ledger({
                           View <DocumentTextIcon className="size-4" />
                         </Button>
                       ) : !student && row.balance > 0 ? (
-                        <Button
-                          variant="soft"
-                          color="primary"
-                          className="h-9 min-w-24"
-                          aria-label={
-                            "Collect from " +
-                            row.student +
-                            " for " +
-                            labelMonth(row.month)
-                          }
-                          disabled={disabled}
-                          onClick={() => onCollect(row)}
-                        >
-                          Collect
-                        </Button>
+                        <>
+                          {!row.archived && (
+                            <Remind row={row} disabled={disabled} />
+                          )}
+                          <Button
+                            variant="soft"
+                            color="primary"
+                            className="h-9 min-w-24"
+                            aria-label={
+                              "Collect from " +
+                              row.student +
+                              " for " +
+                              labelMonth(row.month)
+                            }
+                            disabled={disabled}
+                            onClick={() => onCollect(row)}
+                          >
+                            Collect
+                          </Button>
+                        </>
                       ) : !student &&
                         row.rent == null &&
                         current &&
