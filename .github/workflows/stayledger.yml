@@ -1,0 +1,40 @@
+name: StayLedger
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci-disposable
+          POSTGRES_DB: stayledger_ci
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U ci -d stayledger_ci" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build production image
+        run: docker build -t stayledger:ci .
+      - name: Test production startup and routes
+        shell: bash
+        run: |
+          set -euo pipefail
+          export Bootstrap__Password="$(openssl rand -hex 24)"
+          export Jwt__Secret="$(openssl rand -hex 48)"
+          export Bootstrap__Email="ci@example.test"
+          export ConnectionStrings__DefaultConnection='Host=localhost;Port=5432;Username=ci;Password=ci-disposable;Database=stayledger_ci'
+          docker run --name app --network host -d -e PORT=8080 -e Jwt__Secret -e Bootstrap__Email -e Bootstrap__Password -e ConnectionStrings__DefaultConnection stayledger:ci
+          trap 'docker logs app' ERR
+          curl -fsS --retry 12 --retry-connrefused --retry-delay 3 http://localhost:8080/healthz
+          node Server/tests/production.mjs
