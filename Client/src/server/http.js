@@ -1,14 +1,8 @@
 import axios from "axios";
 import { isTokenValid, setSession } from "utils/jwt";
 
-// Must be a full URL (with https://) so requests hit the API server, not the static app origin (which returns 405 for POST).
-const PRODUCTION_API_URL = "https://pg-management-api.azurewebsites.net/api";
-const raw = import.meta.env.VITE_API_URL || PRODUCTION_API_URL;
-// If env has no protocol, browser treats it as relative path → request hits static app → 405. Normalize to full URL.
-const withProtocol = raw.startsWith("http://") || raw.startsWith("https://") ? raw : `https://${raw.replace(/^\/+|\/+$/g, "")}`;
-// When running on Azure Static Web Apps, always use production API so wrong/missing env never sends requests to static host
-const isStaticApp = typeof window !== "undefined" && /\.azurestaticapps\.net$/i.test(window.location?.hostname || "");
-const API_BASE_URL = isStaticApp ? PRODUCTION_API_URL : withProtocol;
+import { JWT_HOST_API as API_BASE_URL } from "configs/auth.config";
+
 // Create axios instance
 const http = axios.create({
   baseURL: API_BASE_URL,
@@ -85,7 +79,6 @@ http.interceptors.response.use(
             refreshToken: currentRefreshToken,
           },
           {
-            baseURL: API_BASE_URL,
             withCredentials: true,
           }
         );
