@@ -1,4 +1,4 @@
-import { TrashIcon } from "@heroicons/react/24/outline";
+import { ChartBarIcon, TrashIcon } from "@heroicons/react/24/outline";
 import { NAV_TYPE_ITEM, NAV_TYPE_ROOT } from "constants/app.constant";
 import { rent } from "./rent";
 import { dashboards } from "./dashboards";
@@ -11,6 +11,10 @@ export const navigation = [
     users,
     pg,
     rent,
+    {
+        id: "reports", type: NAV_TYPE_ROOT, path: "/reports", title: "Reports", Icon: ChartBarIcon,
+        childs: [{ id: "reports.monthly", type: NAV_TYPE_ITEM, path: "/reports", title: "Monthly reports", Icon: ChartBarIcon }],
+    },
     complaints,
     {
         id: "recycle-bin", type: NAV_TYPE_ROOT, path: "/recycle-bin", title: "Recycle bin", Icon: TrashIcon,

@@ -8,6 +8,7 @@ import tailwindcss from "@tailwindcss/vite";
 
 // https://vitejs.dev/config/
 export default defineConfig({
+  optimizeDeps: { include: ['exceljs', 'pdfmake/build/pdfmake', 'pdfmake/build/vfs_fonts'] },
   plugins: [react(), jsconfigPaths(), svgr(),
   eslint(), tailwindcss(),
   ],
