@@ -13,6 +13,7 @@ import { Button, Card, Select, Skeleton } from "components/ui";
 import { LoadError, Loading, TableSkeleton } from "components/shared/Loading";
 import { useResource } from "hooks/useResource";
 import { rentApi } from "server/api";
+import { Transfers } from "./Transfers";
 import { Overview } from "./Overview";
 import { Ledger } from "./Ledger";
 import { RentForm, Receipt } from "./Dialogs";
@@ -34,6 +35,7 @@ function Workspace() {
   const [pgId, setPgId] = useState("");
   const [tab, setTab] = useState(student ? "My rent" : "Students");
   const [receiptFilter, setReceiptFilter] = useState(null);
+  const [version, setVersion] = useState(0);
   const [form, setForm] = useState(null);
   const [receipt, setReceipt] = useState(null);
   const load = useCallback(
@@ -88,7 +90,7 @@ function Workspace() {
               onClick={() => setForm({})}
             >
               <PlusIcon className="size-4" />
-              Record payment
+              {user.role === "PGAdmin" ? "Record cash" : "Record payment"}
             </Button>
           )}
         </div>
@@ -158,7 +160,10 @@ function Workspace() {
             aria-label="Refresh rent"
             title="Refresh rent"
             disabled={loading}
-            onClick={reload}
+            onClick={() => {
+              setVersion((v) => v + 1);
+              reload();
+            }}
           >
             <ArrowPathIcon
               className={
@@ -189,13 +194,16 @@ function Workspace() {
         ) : (
           <>
             <Overview data={data} student={student} onTab={changeTab} />
-            {student &&
-              (data.summary.pending > 0 || data.summary.earlierDues > 0) && (
-                <p className="text-sm">
-                  Pay your PG administrator directly. Your receipt will appear
-                  here once the payment is recorded.
-                </p>
-              )}
+            {user.role !== "SuperAdmin" && (
+              <Transfers
+                key={version}
+                dues={dues}
+                today={data.today}
+                student={student}
+                onReceipt={setReceipt}
+                refresh={reload}
+              />
+            )}
             <Ledger
               key={[month, pgId, tab, receiptFilter].join("/")}
               data={data}
@@ -219,6 +227,7 @@ function Workspace() {
       {form && data && (
         <RentForm
           {...form}
+          cashOnly={user.role === "PGAdmin"}
           dues={dues}
           today={data.today}
           onClose={() => setForm(null)}

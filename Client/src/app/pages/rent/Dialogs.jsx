@@ -21,7 +21,7 @@ import { bedLabel, money, labelDate, labelMonth, methods } from "./format";
 
 const icons = [BanknotesIcon, QrCodeIcon, BuildingLibraryIcon, CreditCardIcon];
 
-function Sheet({ title, children, onClose, busy, receipt }) {
+export function Sheet({ title, children, onClose, busy, receipt }) {
   return (
     <Dialog
       open
@@ -147,6 +147,7 @@ export function RentForm({
   onClose,
   onSaved,
   setup = false,
+  cashOnly = false,
 }) {
   const [selected, setSelected] = useState(row);
   const [amount, setAmount] = useState(
@@ -215,7 +216,13 @@ export function RentForm({
   };
   return (
     <Sheet
-      title={setup ? "Set monthly rent" : "Record payment"}
+      title={
+        setup
+          ? "Set monthly rent"
+          : cashOnly
+            ? "Record cash payment"
+            : "Record payment"
+      }
       onClose={onClose}
       busy={busy}
     >
@@ -308,29 +315,34 @@ export function RentForm({
                       Full balance
                     </button>
                   </div>
-                  <fieldset>
-                    <legend className="mb-2">Payment method</legend>
-                    <div className="grid grid-cols-4 gap-1.5">
-                      {methods.map((name, i) => {
-                        const Icon = icons[i];
-                        return (
-                          <label key={name} className="relative cursor-pointer">
-                            <input
-                              type="radio"
-                              name="method"
-                              checked={method === name}
-                              onChange={() => setMethod(name)}
-                              className="peer sr-only"
-                            />
-                            <span className="peer-checked:border-primary-500 peer-checked:bg-primary-50 peer-checked:text-primary-700 dark:border-dark-400 dark:peer-checked:bg-primary-500/15 dark:peer-checked:text-primary-300 flex h-20 flex-col items-center justify-center gap-1 rounded-lg border border-gray-200 px-1 text-center text-xs peer-focus-visible:ring-2 motion-safe:transition-colors">
-                              <Icon className="size-5" />
-                              {name}
-                            </span>
-                          </label>
-                        );
-                      })}
-                    </div>
-                  </fieldset>
+                  {!cashOnly && (
+                    <fieldset>
+                      <legend className="mb-2">Payment method</legend>
+                      <div className="grid grid-cols-4 gap-1.5">
+                        {methods.map((name, i) => {
+                          const Icon = icons[i];
+                          return (
+                            <label
+                              key={name}
+                              className="relative cursor-pointer"
+                            >
+                              <input
+                                type="radio"
+                                name="method"
+                                checked={method === name}
+                                onChange={() => setMethod(name)}
+                                className="peer sr-only"
+                              />
+                              <span className="peer-checked:border-primary-500 peer-checked:bg-primary-50 peer-checked:text-primary-700 dark:border-dark-400 dark:peer-checked:bg-primary-500/15 dark:peer-checked:text-primary-300 flex h-20 flex-col items-center justify-center gap-1 rounded-lg border border-gray-200 px-1 text-center text-xs peer-focus-visible:ring-2 motion-safe:transition-colors">
+                                <Icon className="size-5" />
+                                {name}
+                              </span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </fieldset>
+                  )}
                   <div className="grid gap-3 sm:grid-cols-2">
                     <Input
                       label="Payment date"
@@ -354,8 +366,9 @@ export function RentForm({
                     )}
                   </div>
                   <p className="dark:text-dark-300 text-xs text-gray-500">
-                    Record only money already received. This issues a permanent
-                    receipt and does not charge the student.
+                    {cashOnly
+                      ? "Confirm you received this cash in person. Issuing a receipt immediately reduces the balance."
+                      : "Record only money already received. This issues a permanent receipt and does not charge the student."}
                   </p>
                 </>
               )}
@@ -396,4 +409,5 @@ RentForm.propTypes = {
   onClose: PropTypes.func.isRequired,
   onSaved: PropTypes.func.isRequired,
   setup: PropTypes.bool,
+  cashOnly: PropTypes.bool,
 };
