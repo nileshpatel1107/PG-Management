@@ -13,7 +13,7 @@ import { RoleFilter } from "./RoleFilter";
 
 // ----------------------------------------------------------------------
 
-export function Toolbar({ table, onCreateUser, canCreate = true }) {
+export function Toolbar({ table, onCreateUser, onAddStudent, canCreate = true }) {
   const { isXs } = useBreakpointsContext();
   const isFullScreenEnabled = table.getState().tableSettings.enableFullScreen;
 
@@ -21,7 +21,7 @@ export function Toolbar({ table, onCreateUser, canCreate = true }) {
     <div className="table-toolbar">
       <div
         className={clsx(
-          "transition-content flex items-center justify-between space-x-4",
+          "transition-content flex flex-wrap items-center justify-between gap-2",
           isFullScreenEnabled ? "px-4 sm:px-5 pt-4" : "px-(--margin-x) pt-4",
         )}
       >
@@ -29,10 +29,17 @@ export function Toolbar({ table, onCreateUser, canCreate = true }) {
           Users
         </h2>
         {onCreateUser && canCreate && (
-          <Button onClick={onCreateUser} color="primary" className="gap-2">
-            <PlusIcon className="size-4" />
-            Create User
-          </Button>
+          <div className="flex gap-2">
+            <Button onClick={onCreateUser} color={onAddStudent ? "neutral" : "primary"} variant={onAddStudent ? "outlined" : "filled"} className="gap-2">
+              {!onAddStudent && <PlusIcon className="size-4" />}
+              {onAddStudent ? "Add staff" : "Create User"}
+            </Button>
+            {onAddStudent && (
+              <Button onClick={onAddStudent} color="primary" className="gap-1.5">
+                <PlusIcon className="size-4" /> Add student
+              </Button>
+            )}
+          </div>
         )}
       </div>
       {isXs ? (
@@ -163,6 +170,7 @@ function ViewTypeSelect({ table }) {
 Toolbar.propTypes = {
   table: PropTypes.object,
   onCreateUser: PropTypes.func,
+  onAddStudent: PropTypes.func,
   canCreate: PropTypes.bool,
 };
 

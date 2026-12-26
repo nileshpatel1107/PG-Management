@@ -74,7 +74,9 @@ export default function UsersPage() {
   const [autoResetPageIndex, skipAutoResetPageIndex] = useSkipper();
 
 
-  const handleCreate = () => {
+  const [initialRole, setInitialRole] = useState("");
+  const handleCreate = (role = "") => {
+    setInitialRole(role);
     setEditingUser(null);
     setIsFormOpen(true);
   };
@@ -202,7 +204,9 @@ export default function UsersPage() {
               "fixed inset-0 z-61 bg-white pt-3 dark:bg-dark-900",
           )}
         >
-          <Toolbar table={table} onCreateUser={handleCreate} canCreate={canCreate} />
+          <Toolbar table={table} onCreateUser={() => handleCreate(currentUser.role === "PGAdmin" ? 3 : "")}
+            onAddStudent={currentUser.role === "PGAdmin" ? () => handleCreate(4) : undefined}
+            canCreate={canCreate} />
           <div
             className={clsx(
               "transition-content flex grow flex-col pt-3",
@@ -291,6 +295,7 @@ export default function UsersPage() {
           }}
           onSubmit={handleFormSubmit}
           user={editingUser}
+            initialRole={initialRole}
         />
       )}
 

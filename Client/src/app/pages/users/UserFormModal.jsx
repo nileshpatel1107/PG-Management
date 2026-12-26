@@ -1,3 +1,4 @@
+import StudentRegistration from "./StudentRegistration";
 import { useList } from "hooks/useResource";
 import { Loading, LoadError } from "components/shared/Loading";
 import { BedMapSkeleton } from "../rooms/RoomSkeletons";
@@ -49,6 +50,7 @@ export default function UserFormModal({
   onSubmit,
   user,
   assignment,
+  initialRole = "",
 }) {
   const { user: currentUser } = useAuthContext();
   const [loading, setLoading] = useState(false);
@@ -70,19 +72,12 @@ export default function UserFormModal({
     return [{ value: "", label: "Select Role", disabled: true }, ...options];
   }, [roles, currentUser?.role, isEdit, user]);
 
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-    reset,
-    watch,
-    setValue,
-  } = useForm({
+  const form = useForm({
     resolver: yupResolver(schema),
     defaultValues: {
       email: user?.email || "",
       password: "",
-      roleValue: assignment ? 4 : user?.roleValue || (user ? ["", "SuperAdmin", "PGAdmin", "Staff", "Tenant"].indexOf(user.role) : ""),
+      roleValue: assignment ? 4 : user?.roleValue || (user ? ["", "SuperAdmin", "PGAdmin", "Staff", "Tenant"].indexOf(user.role) : initialRole),
       isActive: user?.isActive ?? true,
       pgId: user?.pgId || "",
       fullName: user?.fullName ?? "",
@@ -107,6 +102,7 @@ export default function UserFormModal({
     context: { isEdit },
   });
 
+  const { register, handleSubmit, formState: { errors }, reset, watch, setValue } = form;
   const selectedRole = watch("roleValue");
   const { data: pgs, loading: loadingPGs, failed: pgsFailed, reload: retryPGs } =
     useList(isOpen && Number(selectedRole) === 2 ? pgApi.getAll : null);
@@ -133,6 +129,7 @@ export default function UserFormModal({
       (selectedRoom.occupiedBeds > 0 && (!selectedRoom.occupiedBedNumbers ||
         selectedRoom.occupiedBedNumbers.includes(Number(bedNumber.slice(1))))));
 
+  const onboarding = !isEdit && Number(selectedRole) === 4;
   const formBlocked = loading || loadingRoles || loadingPGs || loadingRooms || pgsFailed || roomsFailed || needsBed;
 
   const handleFormSubmit = async (data) => {
@@ -217,8 +214,7 @@ export default function UserFormModal({
 
       await onSubmit();
     } catch (error) {
-      console.error("Failed to save user:", error);
-      console.error("Error response:", error?.response?.data);
+      if (onboarding) throw error;
       
       // Show detailed validation errors if available
       let errorMessage = error?.response?.data?.message || error?.message || "Failed to save user";
@@ -250,6 +246,19 @@ export default function UserFormModal({
     : {
         onClose: handleClose,
       };
+
+  if (onboarding && !loadingRoles && !rolesFailed && roleOptions.some(r => r.value === 4)) {
+    return (
+      <StudentRegistration
+        form={form}
+        rooms={rooms}
+        roomState={{ loadingRooms, roomsFailed, retryRooms, needsBed }}
+        saving={loading}
+        onClose={handleClose}
+        onRegister={handleFormSubmit}
+      />
+    );
+  }
 
   return (
     <Transition appear show={isOpen} as={Fragment}>
@@ -286,7 +295,7 @@ export default function UserFormModal({
                 as="h3"
                 className="text-lg font-semibold text-gray-800 dark:text-dark-100"
               >
-                {assignment ? "Add student" : isEdit ? "Edit User" : "Create User"}
+                {isEdit ? "Edit User" : "Create User"}
               </DialogTitle>
               <Button
                 variant="flat"
@@ -310,18 +319,13 @@ export default function UserFormModal({
                 <Skeleton className="h-5 w-28 rounded" />
                 <Skeleton className="ms-auto h-10 w-40 rounded-lg" />
               </Loading>
-            ) : rolesFailed || roleOptions.length === 1 ? (
+            ) : rolesFailed || roleOptions.length === 1 || onboarding ? (
               <LoadError subject="account roles" retry={retryRoles} />
             ) : (
               <form
                 onSubmit={handleSubmit(handleFormSubmit)}
                 className="mt-6 space-y-4"
               >
-                {assignment && roomNumber && (
-                  <p role="status" className="rounded-lg bg-primary-50 p-3 font-medium text-primary-700 dark:bg-primary-500/15 dark:text-primary-300">
-                    Room {roomNumber} / {loadingRooms ? "Checking beds..." : needsBed ? "Choose an available bed below" : `Bed ${bedNumber}`}
-                  </p>
-                )}
                 <Input
                   label="Email"
                   type="email"
