@@ -28,6 +28,9 @@ builder.Services.AddInfrastructure(builder.Configuration);
 
 // Application Layer
 builder.Services.AddApplication();
+builder.Services.AddScoped<PGMS.Infrastructure.Services.NotificationService>();
+builder.Services.AddHttpClient("Resend", c => c.Timeout = TimeSpan.FromSeconds(12));
+builder.Services.AddHostedService<PGMS.Api.NotificationWorker>();
 
 // ================================
 // CORS

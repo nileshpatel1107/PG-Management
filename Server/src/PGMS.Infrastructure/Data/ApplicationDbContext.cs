@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using PGMS.Domain.Entities;
 using PGMS.Domain.Interfaces;
 
@@ -6,10 +7,14 @@ namespace PGMS.Infrastructure.Data;
 
 public class ApplicationDbContext : DbContext
 {
-    public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options)
+    private readonly bool emailEnabled;
+
+    public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options, IConfiguration config) : base(options)
     {
+        emailEnabled = bool.TryParse(config["Notifications:EmailEnabled"], out var on) && on;
     }
 
+    public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<User> Users { get; set; }
     public DbSet<RefreshToken> RefreshTokens { get; set; }
     public DbSet<PG> PGs { get; set; }
@@ -28,6 +33,12 @@ public class ApplicationDbContext : DbContext
         // Apply all entity configurations
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);
 
+        var notices = modelBuilder.Entity<Notification>();
+        notices.ToTable("notifications");
+        notices.HasIndex(n => n.ReminderKey).IsUnique();
+        notices.HasIndex(n => new { n.UserId, n.CreatedAt });
+        notices.HasIndex(n => n.RetryAt);
+
         // Global query filter for soft delete
         modelBuilder.Entity<User>().HasQueryFilter(e => !e.IsDeleted);
         modelBuilder.Entity<RefreshToken>().HasQueryFilter(e => !e.IsDeleted);
@@ -39,8 +50,29 @@ public class ApplicationDbContext : DbContext
         modelBuilder.Entity<RoleEntity>().HasQueryFilter(e => !e.IsDeleted);
     }
 
-    public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
+        // Include each complaint event in the same commit as the underlying change.
+        foreach (var entry in ChangeTracker.Entries<Complaint>().ToList())
+        {
+            var c = entry.Entity;
+            var created = entry.State == EntityState.Added;
+            var restored = entry.Property(x => x.IsDeleted).IsModified && !c.IsDeleted;
+            if (c.IsDeleted || !(created || restored || entry.Property(x => x.Status).IsModified)) continue;
+
+            var tenant = await Tenants.Include(t => t.PG).SingleOrDefaultAsync(t => t.Id == c.TenantId, cancellationToken);
+            if (tenant == null) continue;
+            var toOwner = created || restored;
+            var status = c.Status == PGMS.Domain.Enums.ComplaintStatus.InProgress ? "in progress" : c.Status.ToString().ToLowerInvariant();
+            Notifications.Add(new Notification
+            {
+                UserId = toOwner ? tenant.PG.OwnerId : tenant.UserId,
+                TenantId = tenant.Id, PGId = tenant.PGId, ComplaintId = c.Id,
+                Title = created ? "New complaint" : restored ? "Complaint reopened" : $"Complaint {status}",
+                Message = c.Title
+            });
+        }
+
         // Record rate changes in the same transaction as onboarding or profile edits.
         foreach (var entry in ChangeTracker.Entries<Tenant>().ToList())
         {
@@ -59,6 +91,11 @@ public class ApplicationDbContext : DbContext
             }
         }
 
+        // In-app-only events should never become mail when credentials are added later.
+        if (!emailEnabled)
+            foreach (var n in ChangeTracker.Entries<Notification>().Where(e => e.State == EntityState.Added))
+                n.Entity.RetryAt = null;
+
         var entries = ChangeTracker.Entries<BaseEntity>();
 
         foreach (var entry in entries)
@@ -74,7 +111,7 @@ public class ApplicationDbContext : DbContext
             }
         }
 
-        return base.SaveChangesAsync(cancellationToken);
+        return await base.SaveChangesAsync(cancellationToken);
     }
 }
 
