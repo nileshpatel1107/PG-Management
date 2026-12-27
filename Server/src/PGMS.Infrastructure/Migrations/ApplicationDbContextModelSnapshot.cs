@@ -115,6 +115,74 @@ namespace PGMS.Infrastructure.Migrations
                     b.ToTable("complaints", (string)null);
                 });
 
+            modelBuilder.Entity("PGMS.Domain.Entities.DepositEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Bed")
+                        .HasColumnType("text");
+
+                    b.Property<decimal>("Charges")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal>("HeldBefore")
+                        .HasColumnType("numeric");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Method")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Note")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("PGId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Received")
+                        .HasColumnType("numeric");
+
+                    b.Property<DateTime>("RecordedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("RecordedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Reference")
+                        .HasColumnType("text");
+
+                    b.Property<decimal>("Refunded")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal>("RentDue")
+                        .HasColumnType("numeric");
+
+                    b.Property<string>("Room")
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId")
+                        .IsUnique()
+                        .HasFilter("\"Kind\" = 'Checkout'");
+
+                    b.HasIndex("PGId", "Reference")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId", "RecordedAt");
+
+                    b.ToTable("deposit_entries", (string)null);
+                });
+
             modelBuilder.Entity("PGMS.Domain.Entities.Expense", b =>
                 {
                     b.Property<Guid>("Id")
@@ -828,6 +896,10 @@ namespace PGMS.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("date_of_birth");
 
+                    b.Property<decimal>("DepositHeld")
+                        .IsConcurrencyToken()
+                        .HasColumnType("numeric");
+
                     b.Property<string>("DocumentNumber")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
@@ -912,6 +984,10 @@ namespace PGMS.Infrastructure.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)")
                         .HasColumnName("room_number");
+
+                    b.Property<bool>("Settled")
+                        .IsConcurrencyToken()
+                        .HasColumnType("boolean");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -1029,6 +1105,15 @@ namespace PGMS.Infrastructure.Migrations
                     b.Navigation("AssignedUser");
 
                     b.Navigation("Tenant");
+                });
+
+            modelBuilder.Entity("PGMS.Domain.Entities.DepositEntry", b =>
+                {
+                    b.HasOne("PGMS.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("PGMS.Domain.Entities.Expense", b =>

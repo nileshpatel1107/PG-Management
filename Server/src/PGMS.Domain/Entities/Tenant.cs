@@ -2,6 +2,8 @@ namespace PGMS.Domain.Entities;
 
 public class Tenant : BaseEntity
 {
+    public decimal DepositHeld { get; set; }
+    public bool Settled { get; set; }
     public Guid UserId { get; set; }
     public Guid PGId { get; set; }
     public Guid? BedId { get; set; }

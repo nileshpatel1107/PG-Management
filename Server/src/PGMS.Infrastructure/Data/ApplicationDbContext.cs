@@ -24,6 +24,7 @@ public class ApplicationDbContext : DbContext
     public DbSet<PG> PGs { get; set; }
     public DbSet<Room> Rooms { get; set; }
     public DbSet<Bed> Beds { get; set; }
+    public DbSet<DepositEntry> DepositEntries => Set<DepositEntry>();
     public DbSet<Tenant> Tenants { get; set; }
     public DbSet<Complaint> Complaints { get; set; }
     public DbSet<RentPayment> RentPayments { get; set; }
@@ -36,6 +37,15 @@ public class ApplicationDbContext : DbContext
 
         // Apply all entity configurations
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);
+
+        modelBuilder.Entity<Tenant>().Property(t => t.DepositHeld).IsConcurrencyToken();
+        modelBuilder.Entity<Tenant>().Property(t => t.Settled).IsConcurrencyToken();
+        var deposits = modelBuilder.Entity<DepositEntry>();
+        deposits.ToTable("deposit_entries");
+        deposits.HasOne<Tenant>().WithMany().HasForeignKey(e => e.TenantId).OnDelete(DeleteBehavior.Restrict);
+        deposits.HasIndex(e => new { e.TenantId, e.RecordedAt });
+        deposits.HasIndex(e => new { e.PGId, e.Reference }).IsUnique();
+        deposits.HasIndex(e => e.TenantId).IsUnique().HasFilter("\"Kind\" = 'Checkout'");
 
         var expense = modelBuilder.Entity<Expense>();
         expense.ToTable("expenses").HasQueryFilter(e => !e.IsDeleted);
