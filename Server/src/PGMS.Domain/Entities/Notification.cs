@@ -6,6 +6,7 @@ public class Notification
     public Guid UserId { get; set; }
     public Guid PGId { get; set; }
     public Guid TenantId { get; set; }
+    public Guid? ExpenseId { get; set; }
     public Guid? TransferId { get; set; }
     public Guid? ComplaintId { get; set; }
     public string? ReminderKey { get; set; }

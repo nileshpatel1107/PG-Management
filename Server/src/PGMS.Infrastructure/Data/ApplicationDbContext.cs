@@ -14,6 +14,8 @@ public class ApplicationDbContext : DbContext
         emailEnabled = bool.TryParse(config["Notifications:EmailEnabled"], out var on) && on;
     }
 
+    public DbSet<Expense> Expenses => Set<Expense>();
+    public DbSet<ExpenseRule> ExpenseRules => Set<ExpenseRule>();
     public DbSet<RentDestination> RentDestinations => Set<RentDestination>();
     public DbSet<RentTransfer> RentTransfers => Set<RentTransfer>();
     public DbSet<Notification> Notifications => Set<Notification>();
@@ -34,6 +36,20 @@ public class ApplicationDbContext : DbContext
 
         // Apply all entity configurations
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);
+
+        var expense = modelBuilder.Entity<Expense>();
+        expense.ToTable("expenses").HasQueryFilter(e => !e.IsDeleted);
+        expense.HasIndex(e => new { e.PGId, e.Due });
+        expense.HasIndex(e => new { e.RuleId, e.Occurrence }).IsUnique();
+        expense.Property(e => e.Amount).HasPrecision(12, 2);
+        expense.Property(e => e.Revision).IsConcurrencyToken();
+        expense.HasOne(e => e.PG).WithMany().HasForeignKey(e => e.PGId).OnDelete(DeleteBehavior.Restrict);
+        expense.HasOne<ExpenseRule>().WithMany().HasForeignKey(e => e.RuleId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<ExpensePayment>().ToTable("expense_payments").Property(e => e.Amount).HasPrecision(12, 2);
+        var rule = modelBuilder.Entity<ExpenseRule>();
+        rule.ToTable("expense_rules").Property(e => e.Amount).HasPrecision(12, 2);
+        rule.HasOne<PG>().WithMany().HasForeignKey(e => e.PGId).OnDelete(DeleteBehavior.Restrict);
+        rule.Property(e => e.NextMonth).IsConcurrencyToken();
 
         var destinations = modelBuilder.Entity<RentDestination>();
         destinations.ToTable("rent_destinations").HasKey(x => x.PGId);
