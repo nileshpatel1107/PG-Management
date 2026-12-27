@@ -24,7 +24,7 @@ public class RentTransfersController(ApplicationDbContext db, IRentService rent)
         byte[] Proof, Guid Revision);
     public record Decision(bool Approve, string? Reason);
 
-    private async Task<User> Actor()
+    private async Task<User> Actor(bool history = false)
     {
         if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id))
             throw new UnauthorizedAccessException();
@@ -32,7 +32,7 @@ public class RentTransfersController(ApplicationDbContext db, IRentService rent)
         if (actor?.PG == null || !User.IsInRole(actor.Role.ToString()) ||
             (actor.Role == Role.PGAdmin ? actor.PG.OwnerId != id :
                 !await db.Tenants.AnyAsync(t => t.UserId == id && t.PGId == actor.PGId &&
-                    (t.ExitDate == null || t.ExitDate > DateTime.UtcNow))))
+                    (history || t.ExitDate == null || t.ExitDate > DateTime.UtcNow))))
             throw new UnauthorizedAccessException("This account cannot access payment details.");
         return actor;
     }
@@ -44,8 +44,9 @@ public class RentTransfersController(ApplicationDbContext db, IRentService rent)
     [HttpGet]
     public async Task<IActionResult> List()
     {
-        var actor = await Actor();
-        var destination = await db.RentDestinations.AsNoTracking().SingleOrDefaultAsync(d => d.PGId == actor.PGId);
+        var actor = await Actor(history: true);
+        var closed = actor.Role == Role.Tenant && await db.Tenants.AnyAsync(t => t.UserId == actor.Id && t.ExitDate != null);
+        var destination = closed ? null : await db.RentDestinations.AsNoTracking().SingleOrDefaultAsync(d => d.PGId == actor.PGId);
         var items = await Visible(actor).OrderByDescending(t => t.Status == "Pending").ThenByDescending(t => t.SubmittedAt)
             .Select(t => new { t.Id, t.Month, t.PaidOn, t.Amount, t.Method, t.Reference, t.Student,
                 t.Status, t.Reason, t.ReceiptId, t.SubmittedAt, t.ReviewedAt }).ToListAsync();
@@ -55,7 +56,7 @@ public class RentTransfersController(ApplicationDbContext db, IRentService rent)
     [HttpGet("{id:guid}/proof")]
     public async Task<IActionResult> Proof(Guid id)
     {
-        var actor = await Actor();
+        var actor = await Actor(history: true);
         var image = await Visible(actor).Where(x => x.Id == id).Select(t => t.Proof).SingleOrDefaultAsync();
         return image == null ? NotFound() : Ok(new { data = image });
     }
@@ -105,6 +106,11 @@ public class RentTransfersController(ApplicationDbContext db, IRentService rent)
         if (reference.Length is < 1 or > 80 || reference.Any(char.IsControl))
             throw new ArgumentException("Enter the transaction reference (up to 80 characters).");
         PaymentImage.Validate(input.Proof);
+        await using var submission = await db.Database.BeginTransactionAsync();
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT id FROM tenants WHERE user_id = {actor.Id} FOR UPDATE");
+        if (!await db.Tenants.AnyAsync(t => t.UserId == actor.Id && t.ExitDate == null))
+            return Conflict(new { message = "This tenancy has ended." });
         var ledger = await rent.Read(actor, input.Month, null);
         var due = ledger.Rows.SingleOrDefault(r => !r.Archived && r.PGId == actor.PGId);
         if (due == null || input.Amount <= 0 || input.Amount > due.Balance || input.Amount != decimal.Round(input.Amount, 2))
@@ -125,6 +131,7 @@ public class RentTransfersController(ApplicationDbContext db, IRentService rent)
         {
             return Conflict(new { message = "There is already a submission for this reference or a pending review for this month." });
         }
+        await submission.CommitAsync();
         return NoContent();
     }
 

@@ -265,6 +265,7 @@ public class UserService : IUserService
                 throw new InvalidOperationException("This account is not a student.");
             var tenant = (await _unitOfWork.Tenants.FindAsync(t => t.UserId == userId)).SingleOrDefault()
                 ?? throw new KeyNotFoundException("Student record not found");
+            if (tenant.Settled) throw new InvalidOperationException("This stay is closed.");
             if (tenant.RoomNumber != details.RoomNumber || tenant.BedNumber != details.BedNumber)
             {
                 if (tenant.BedId.HasValue)
@@ -361,6 +362,7 @@ public class UserService : IUserService
         var now = DateTime.UtcNow;
         foreach (var tenant in await _unitOfWork.Tenants.FindAsync(t => t.UserId == userId))
         {
+            if (tenant.DepositHeld > 0) throw new InvalidOperationException("Settle the deposit before archiving this student.");
             tenant.IsDeleted = true;
             tenant.ExitDate ??= now;
             if (tenant.BedId is Guid bedId && await _unitOfWork.Beds.GetByIdAsync(bedId) is Bed bed)

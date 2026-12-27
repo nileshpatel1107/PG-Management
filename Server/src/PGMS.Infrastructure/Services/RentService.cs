@@ -147,10 +147,12 @@ public class RentService(ApplicationDbContext db) : IRentService
         CheckMonth(month);
         if (payment.Amount <= 0 || payment.Amount > 99999999.99m || decimal.Round(payment.Amount, 2) != payment.Amount)
             throw new ArgumentException("Use a positive amount with at most two decimal places.");
-        if (payment.RequestId == Guid.Empty || payment.Method is not ("Cash" or "UPI" or "Bank transfer" or "Card"))
+        // Only an internal checkout transaction can convert held funds to rent.
+        var deposit = db.Database.CurrentTransaction != null && payment.Method == "Security deposit";
+        if (payment.RequestId == Guid.Empty || !deposit && payment.Method is not ("Cash" or "UPI" or "Bank transfer" or "Card"))
             throw new ArgumentException("Choose a valid payment method and request ID.");
         var reference = string.IsNullOrWhiteSpace(payment.Reference) ? null : payment.Reference.Trim().ToUpperInvariant();
-        if (reference?.Length > 80 || (payment.Method != "Cash" && reference == null))
+        if (reference?.Length > 80 || (!deposit && payment.Method != "Cash" && reference == null))
             throw new ArgumentException("Add a transaction reference of up to 80 characters.");
         if (payment.PaidOn < month || payment.PaidOn > Today)
             throw new ArgumentException("Check the payment date.");
@@ -173,6 +175,7 @@ public class RentService(ApplicationDbContext db) : IRentService
             throw new RentConflictException("This request was already used for a different payment.");
         }
 
+        if (tenant.Settled) throw new RentConflictException("This student has checked out.");
         if (tx != null && actor.Role == Role.PGAdmin && payment.Method != "Cash" &&
             await db.RentDestinations.AnyAsync(d => d.PGId == tenant.PGId))
             throw new RentConflictException("Use student payment verification for digital payments.");

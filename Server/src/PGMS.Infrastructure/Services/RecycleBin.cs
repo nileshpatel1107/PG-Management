@@ -129,6 +129,12 @@ public class RecycleBin(ApplicationDbContext db, IUnitOfWork unit)
         if (!tenant.IsDeleted || user.PGId != tenant.PGId)
             throw new InvalidOperationException("Check the student and property assignment before restoring.");
 
+        if (tenant.Settled)
+        {
+            tenant.IsDeleted = false;
+            return;
+        }
+
         if (options.RestoreBed)
         {
             var bed = tenant.BedId.HasValue
