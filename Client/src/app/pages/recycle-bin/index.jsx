@@ -44,6 +44,12 @@ const kinds = {
     message:
       "This property will return to Properties. Restore its rooms and accounts separately.",
   },
+  expense: {
+    title: "Expenses",
+    Icon: ArchiveBoxIcon,
+    color: "bg-teal-50 text-teal-700 dark:bg-teal-400/15 dark:text-teal-300",
+    message: "Restore this bill, its payments and attachment to Finance. Monthly totals will update.",
+  },
   room: {
     title: "Rooms",
     Icon: HomeModernIcon,
@@ -68,8 +74,8 @@ const kinds = {
   },
 };
 const roles = {
-  SuperAdmin: ["property", "room", "user"],
-  PGAdmin: ["room"],
+  SuperAdmin: ["property", "expense", "room", "user"],
+  PGAdmin: ["room", "expense"],
   Tenant: ["complaint"],
 };
 const list = async () => (await http.get("/recycle-bin")).data;
@@ -276,8 +282,8 @@ export default function RecycleBin() {
               {user.role === "Tenant"
                 ? "Reopen a complaint you withdrew."
                 : user.role === "PGAdmin"
-                  ? "Restore rooms archived at your property."
-                  : "Review archived properties, rooms and accounts."}
+                  ? "Restore rooms and expenses archived at your property."
+                  : "Review archived properties, expenses, rooms and accounts."}
             </p>
           </div>
           <Button

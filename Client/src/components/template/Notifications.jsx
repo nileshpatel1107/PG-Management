@@ -149,12 +149,12 @@ function Inbox() {
             ) : (
               <div className="max-h-[55dvh] overflow-y-auto">
                 {items.map((n) => {
-                  const rent = n.kind === "rent";
+                  const rent = n.kind !== "complaint";
                   const Icon = rent ? BanknotesIcon : ChatBubbleLeftRightIcon;
                   return (
                     <Link
                       key={n.id}
-                      to={rent ? "/rent" : "/complaints/my"}
+                      to={n.kind === "expense" ? "/finance" : rent ? "/rent" : "/complaints/my"}
                       onClick={() => {
                         if (!n.isRead) mark([n.id]);
                         close();

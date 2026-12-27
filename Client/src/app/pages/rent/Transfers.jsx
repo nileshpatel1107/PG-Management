@@ -98,7 +98,7 @@ async function normalize(file) {
   }
 }
 
-function Upload({ label, value, onChange, onReading }) {
+export function Upload({ label, value, onChange, onReading }) {
   const { busy, run, alert } = useAction();
   return (
     <div className="space-y-2">

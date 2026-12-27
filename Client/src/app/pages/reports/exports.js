@@ -2,6 +2,7 @@ import { labelMonth } from "../rent/format";
 import { rate } from "./model";
 
 function sections(report) {
+  if (report.sections) return report.sections;
   const { rows, methods, trend, all } = report;
   const beds = (r) => [r.capacity, r.occupied, r.vacant, r.occupancy];
   return [
@@ -63,20 +64,22 @@ async function excel(report) {
       views: [{ state: "frozen", ySplit: 4 }],
     });
     sheet.columns = head.map((h) => ({ width: h === "Property" ? 38 : 22 }));
-    [report.month + "  /  " + report.scope, note, report.note].forEach(
-      (text, i) => {
-        sheet.mergeCells(i + 1, 1, i + 1, head.length);
-        const cell = sheet.getCell(i + 1, 1);
-        cell.value = text;
-        cell.font = {
-          bold: i === 0,
-          size: i === 0 ? 14 : 10,
-          color: { argb: "FF3730A3" },
-        };
-        cell.alignment = { wrapText: true, vertical: "middle" };
-        sheet.getRow(i + 1).height = i === 0 ? 44 : 32;
-      },
-    );
+    [
+      report.month + "  /  " + report.scope,
+      report.intro || note,
+      report.note,
+    ].forEach((text, i) => {
+      sheet.mergeCells(i + 1, 1, i + 1, head.length);
+      const cell = sheet.getCell(i + 1, 1);
+      cell.value = text;
+      cell.font = {
+        bold: i === 0,
+        size: i === 0 ? 14 : 10,
+        color: { argb: "FF3730A3" },
+      };
+      cell.alignment = { wrapText: true, vertical: "middle" };
+      sheet.getRow(i + 1).height = i === 0 ? 44 : 32;
+    });
     const header = sheet.addRow(head);
     header.height = 22;
     header.eachCell((c) => {
@@ -92,7 +95,7 @@ async function excel(report) {
       line.eachCell((cell, n) => {
         const h = head[n - 1];
         if (h === "Occupancy") cell.numFmt = "0.0%";
-        if (h === "Revenue (INR)") cell.numFmt = "#,##0.00";
+        if (h.endsWith("(INR)")) cell.numFmt = "#,##0.00";
         cell.alignment = { wrapText: true, vertical: "middle" };
       });
     }
@@ -130,7 +133,7 @@ async function pdf(report) {
       bold: true,
       margin: [0, 6, 0, 8],
     },
-    { text: note },
+    { text: report.intro || note },
     { text: report.note, margin: [0, 4, 0, 5] },
   ];
   for (const [title, head, rows] of sections(report)) {
@@ -150,7 +153,7 @@ async function pdf(report) {
       continue;
     }
     const widths = head.map((h) =>
-      h === "Property" ? 125 : h === "Revenue (INR)" ? 87 : "*",
+      h === "Property" ? 125 : h.endsWith("(INR)") ? 87 : "*",
     );
     content.push({
       table: {
@@ -172,7 +175,7 @@ async function pdf(report) {
                   ? rate(v)
                   : v == null
                     ? "N/A"
-                    : head[i] === "Revenue (INR)"
+                    : head[i].endsWith("(INR)")
                       ? v.toLocaleString("en-IN", {
                           minimumFractionDigits: 2,
                           maximumFractionDigits: 2,
@@ -189,6 +192,7 @@ async function pdf(report) {
   return printer
     .createPdf({
       pageSize: "A4",
+      pageOrientation: report.sections ? "landscape" : "portrait",
       pageMargins: [34, 38, 34, 42],
       defaultStyle: { fontSize: 9, color: "#1e293b", lineHeight: 1.35 },
       footer: (page, count) => ({
