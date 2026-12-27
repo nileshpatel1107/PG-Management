@@ -12,10 +12,13 @@ public class NotificationService(ApplicationDbContext db, IRentService rent)
 {
     public IQueryable<Notification> Inbox(User user) => db.Notifications.Where(n =>
         n.UserId == user.Id && n.PGId == user.PGId &&
+        (n.ExpenseId != null ? user.Role == Role.PGAdmin && db.Expenses.Any(e =>
+            e.Id == n.ExpenseId && e.PGId == n.PGId && e.PG.OwnerId == user.Id &&
+            e.Payments.Sum(p => p.Amount) < e.Amount) :
         db.Tenants.Any(t => t.Id == n.TenantId && t.PGId == n.PGId && !t.PG.IsDeleted &&
             ((user.Role == Role.Tenant && t.UserId == user.Id) ||
              (user.Role == Role.PGAdmin && t.PG.OwnerId == user.Id && (n.ComplaintId != null || n.TransferId != null)))) &&
-        (n.ComplaintId == null || db.Complaints.Any(c => c.Id == n.ComplaintId && c.TenantId == n.TenantId)));
+        (n.ComplaintId == null || db.Complaints.Any(c => c.Id == n.ComplaintId && c.TenantId == n.TenantId))));
 
     private IQueryable<Tenant> Active => db.Tenants.Where(t => t.ExitDate == null &&
         t.User.IsActive && t.User.Role == Role.Tenant && t.User.PGId == t.PGId && !t.PG.IsDeleted);

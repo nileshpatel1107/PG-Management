@@ -25,6 +25,7 @@ public class NotificationWorker(IServiceScopeFactory scopes, IConfiguration conf
                 {
                     using var scope = scopes.CreateScope();
                     await scope.ServiceProvider.GetRequiredService<NotificationService>().Schedule(ct);
+                    await ExpenseSchedule.Run(scope.ServiceProvider.GetRequiredService<ApplicationDbContext>(), DateOnly.FromDateTime(now));
                     lastScan = DateOnly.FromDateTime(now);
                 }
             }

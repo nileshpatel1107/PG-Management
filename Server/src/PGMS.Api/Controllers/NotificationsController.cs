@@ -31,7 +31,7 @@ public class NotificationsController(ApplicationDbContext db, NotificationServic
         var unread = await inbox.CountAsync(n => !n.IsRead);
         var items = await inbox.OrderBy(n => n.IsRead).ThenByDescending(n => n.CreatedAt)
             .Take(50).Select(n => new { n.Id, n.Title, n.Message, n.CreatedAt, n.IsRead,
-                kind = n.ComplaintId == null ? "rent" : "complaint" }).ToListAsync();
+                kind = n.ExpenseId != null ? "expense" : n.ComplaintId == null ? "rent" : "complaint" }).ToListAsync();
         return Ok(new { data = new { unread, items } });
     }
 

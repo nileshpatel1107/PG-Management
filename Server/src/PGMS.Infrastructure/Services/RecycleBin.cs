@@ -19,6 +19,10 @@ public class RecycleBin(ApplicationDbContext db, IUnitOfWork unit)
     private const string Taken = "This room number is in use. Rename the active room before restoring.";
     private const string Replaced = "Another administrator now manages this property.";
 
+    private IQueryable<Expense> Expenses(User actor) => db.Expenses.IgnoreQueryFilters().Where(e =>
+        e.IsDeleted && !e.PG.IsDeleted && (actor.Role == Role.SuperAdmin ||
+            (actor.Role == Role.PGAdmin && e.PGId == actor.PGId && e.PG.OwnerId == actor.Id)));
+
     private IQueryable<Room> Rooms(User actor) => db.Rooms.IgnoreQueryFilters().Where(r =>
         r.IsDeleted && (actor.Role == Role.SuperAdmin ||
             (actor.Role == Role.PGAdmin && actor.PGId == r.PGId && !r.PG.IsDeleted)));
@@ -50,6 +54,8 @@ public class RecycleBin(ApplicationDbContext db, IUnitOfWork unit)
         }
         if (actor.Role is Role.SuperAdmin or Role.PGAdmin)
         {
+            items.AddRange(await Expenses(actor).Select(e => new ArchivedItem("expense", e.Id,
+                e.Title, e.Category, e.PG.Name, e.UpdatedAt, null, null)).ToListAsync());
             items.AddRange(await Rooms(actor).Select(r => new ArchivedItem("room", r.Id,
                 "Room " + r.RoomNumber, r.Capacity + (r.Capacity == 1 ? " bed" : " beds"),
                 r.PG.Name, r.UpdatedAt, r.PG.IsDeleted ? MissingPG :
@@ -74,6 +80,12 @@ public class RecycleBin(ApplicationDbContext db, IUnitOfWork unit)
                 var pg = await db.PGs.IgnoreQueryFilters().SingleOrDefaultAsync(p => p.Id == id && p.IsDeleted);
                 if (pg == null) throw Missing();
                 pg.IsDeleted = false;
+                break;
+            case "expense" when actor.Role is Role.SuperAdmin or Role.PGAdmin:
+                var expense = await Expenses(actor).SingleOrDefaultAsync(e => e.Id == id);
+                if (expense == null) throw Missing();
+                expense.IsDeleted = false;
+                expense.Revision = Guid.NewGuid();
                 break;
             case "room" when actor.Role is Role.SuperAdmin or Role.PGAdmin:
                 var room = await Rooms(actor).Include(r => r.PG).SingleOrDefaultAsync(r => r.Id == id);
