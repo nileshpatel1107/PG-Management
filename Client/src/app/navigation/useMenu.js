@@ -10,7 +10,7 @@ export function useMenu() {
     const groups = [...navigation, settings].filter(({ id }) => {
       if (id === "finance" || id === "reports" || id === "users" || id === "property-management")
         return role === "SuperAdmin" || role === "PGAdmin";
-      if (id === "rent" || id === "recycle-bin") return ["SuperAdmin", "PGAdmin", "Tenant"].includes(role);
+      if (id === "settlements" || id === "rent" || id === "recycle-bin") return ["SuperAdmin", "PGAdmin", "Tenant"].includes(role);
       if (id === "complaints") return role === "Tenant" || role === "PGAdmin";
       return true;
     });

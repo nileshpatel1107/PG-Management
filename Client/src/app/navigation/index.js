@@ -1,4 +1,4 @@
-import { WalletIcon, ChartBarIcon, TrashIcon } from "@heroicons/react/24/outline";
+import { KeyIcon, WalletIcon, ChartBarIcon, TrashIcon } from "@heroicons/react/24/outline";
 import { NAV_TYPE_ITEM, NAV_TYPE_ROOT } from "constants/app.constant";
 import { rent } from "./rent";
 import { dashboards } from "./dashboards";
@@ -11,6 +11,10 @@ export const navigation = [
     users,
     pg,
     rent,
+    {
+        id: "settlements", type: NAV_TYPE_ROOT, path: "/settlements", title: "Deposits", Icon: KeyIcon,
+        childs: [{ id: "settlements.list", type: NAV_TYPE_ITEM, path: "/settlements", title: "Deposits & checkout", Icon: KeyIcon }],
+    },
     {
         id: "finance", type: NAV_TYPE_ROOT, path: "/finance", title: "Finance", Icon: WalletIcon,
         childs: [{ id: "finance.overview", type: NAV_TYPE_ITEM, path: "/finance", title: "Expenses & profit", Icon: WalletIcon }],

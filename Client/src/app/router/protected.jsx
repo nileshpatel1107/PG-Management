@@ -57,6 +57,10 @@ const protectedRoutes = {
           lazy: async () => ({ Component: (await import("app/pages/recycle-bin")).default }),
         },
         {
+          path: "settlements",
+          lazy: async () => ({ Component: (await import("app/pages/settlements")).default }),
+        },
+        {
           path: "finance",
           lazy: async () => ({ Component: (await import("app/pages/finance")).default }),
         },
