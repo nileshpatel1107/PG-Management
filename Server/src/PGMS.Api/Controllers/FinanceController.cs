@@ -1,3 +1,4 @@
+using PGMS.Infrastructure.Services;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -44,9 +45,60 @@ public class FinanceController(ApplicationDbContext db) : ControllerBase
                 e.RuleId, hasInvoice = e.Invoice != null,
                 payments = e.Payments.OrderBy(p => p.PaidOn).Select(p => new { p.Amount, p.Method, p.PaidOn })
             }).ToListAsync();
+        var budgets = await BudgetTracker.Read(db, period, ids, bills.SelectMany(b =>
+            b.payments.Where(p => p.PaidOn >= period && p.PaidOn < end)
+                .Select(p => new BudgetTracker.Spending(b.PGId, b.Category, p.Amount))));
         var categories = await expenses.Select(e => e.Category).Distinct().ToListAsync();
         var rules = await db.ExpenseRules.AsNoTracking().Where(r => ids.Contains(r.PGId)).ToListAsync();
-        return Ok(new { data = new { today, period, properties, bills, categories, rules, income } });
+        return Ok(new { data = new { today, period, properties, bills, budgets, categories, rules, income } });
+    }
+
+    public record BudgetInput(Guid PGId, DateOnly Month, string? Category, decimal Amount, int WarningPercent, Guid? Revision);
+
+    [HttpPost("budgets"), HttpPut("budgets/{id:guid}")]
+    public async Task<IActionResult> SaveBudget(BudgetInput input, [FromRoute] Guid? id = null)
+    {
+        if (!await Scope().AnyAsync(p => p.Id == input.PGId)) return NotFound();
+        var category = input.Category?.Trim() ?? "";
+        if (input.Month.Day != 1 || input.Month.Year < 2000 ||
+            input.Month > RentRate.Month(RentRate.Today).AddMonths(12) || category.Length > 50 ||
+            !Valid(input.Amount) || input.WarningPercent is < 1 or > 99)
+            return BadRequest(new { message = "Enter a valid monthly limit and a warning between 1 and 99%." });
+        MonthlyBudget budget;
+        if (id == null)
+        {
+            budget = new MonthlyBudget { PGId = input.PGId, Month = input.Month,
+                Category = category, CategoryKey = category.ToUpperInvariant() };
+            db.Budgets.Add(budget);
+        }
+        else
+        {
+            var existing = await db.Budgets.SingleOrDefaultAsync(b => b.Id == id && b.PGId == input.PGId);
+            if (existing == null) return NotFound();
+            if (existing.Revision != input.Revision || existing.Month != input.Month ||
+                existing.Category != category) return Stale();
+            budget = existing;
+            budget.Revision = Guid.NewGuid();
+        }
+        budget.Amount = input.Amount;
+        budget.WarningPercent = input.WarningPercent;
+        try { return await Persist(budget.Id); }
+        catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException { SqlState: "23505" })
+        {
+            return Conflict(new { message = "This budget already exists. Edit the existing limit instead." });
+        }
+    }
+
+    [HttpDelete("budgets/{id:guid}")]
+    public async Task<IActionResult> RemoveBudget(Guid id, Guid revision)
+    {
+        var ids = ScopeIds;
+        var budget = await db.Budgets.SingleOrDefaultAsync(b => b.Id == id && ids.Contains(b.PGId));
+        if (budget == null) return NotFound();
+        if (budget.Revision != revision) return Stale();
+        budget.IsDeleted = true;
+        budget.Revision = Guid.NewGuid();
+        return await Persist(id);
     }
 
     private IQueryable<Expense> Accessible { get { var ids = ScopeIds; return db.Expenses.Where(e => ids.Contains(e.PGId)); } }

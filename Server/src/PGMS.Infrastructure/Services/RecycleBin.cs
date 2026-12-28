@@ -19,6 +19,11 @@ public class RecycleBin(ApplicationDbContext db, IUnitOfWork unit)
     private const string Taken = "This room number is in use. Rename the active room before restoring.";
     private const string Replaced = "Another administrator now manages this property.";
 
+    private IQueryable<MonthlyBudget> Budgets(User actor) =>
+        db.Budgets.IgnoreQueryFilters().Where(b => b.IsDeleted && db.PGs.Any(p =>
+            !p.IsDeleted && p.Id == b.PGId && (actor.Role == Role.SuperAdmin ||
+                actor.Role == Role.PGAdmin && actor.PGId == p.Id && p.OwnerId == actor.Id)));
+
     private IQueryable<Expense> Expenses(User actor) => db.Expenses.IgnoreQueryFilters().Where(e =>
         e.IsDeleted && !e.PG.IsDeleted && (actor.Role == Role.SuperAdmin ||
             (actor.Role == Role.PGAdmin && e.PGId == actor.PGId && e.PG.OwnerId == actor.Id)));
@@ -54,6 +59,15 @@ public class RecycleBin(ApplicationDbContext db, IUnitOfWork unit)
         }
         if (actor.Role is Role.SuperAdmin or Role.PGAdmin)
         {
+            var budgets = await Budgets(actor).Select(b => new {
+                b.Id, b.Category, b.Month, b.Amount, b.UpdatedAt,
+                Property = db.PGs.Where(p => p.Id == b.PGId).Select(p => p.Name).FirstOrDefault(),
+                Replaced = db.Budgets.Any(active => !active.IsDeleted && active.PGId == b.PGId &&
+                    active.Month == b.Month && active.CategoryKey == b.CategoryKey)
+            }).ToListAsync();
+            items.AddRange(budgets.Select(b => new ArchivedItem("budget", b.Id,
+                b.Category == "" ? "All spending" : b.Category, $"{b.Month:MMM yyyy} / INR {b.Amount:N2}",
+                b.Property, b.UpdatedAt, b.Replaced ? "A budget already exists for this month and category." : null)));
             items.AddRange(await Expenses(actor).Select(e => new ArchivedItem("expense", e.Id,
                 e.Title, e.Category, e.PG.Name, e.UpdatedAt, null, null)).ToListAsync());
             items.AddRange(await Rooms(actor).Select(r => new ArchivedItem("room", r.Id,
@@ -80,6 +94,15 @@ public class RecycleBin(ApplicationDbContext db, IUnitOfWork unit)
                 var pg = await db.PGs.IgnoreQueryFilters().SingleOrDefaultAsync(p => p.Id == id && p.IsDeleted);
                 if (pg == null) throw Missing();
                 pg.IsDeleted = false;
+                break;
+            case "budget" when actor.Role is Role.SuperAdmin or Role.PGAdmin:
+                var budget = await Budgets(actor).SingleOrDefaultAsync(b => b.Id == id);
+                if (budget == null) throw Missing();
+                if (await db.Budgets.AnyAsync(b => b.PGId == budget.PGId && b.Month == budget.Month &&
+                    b.CategoryKey == budget.CategoryKey))
+                    throw new InvalidOperationException("A budget already exists for this month and category.");
+                budget.IsDeleted = false;
+                budget.Revision = Guid.NewGuid();
                 break;
             case "expense" when actor.Role is Role.SuperAdmin or Role.PGAdmin:
                 var expense = await Expenses(actor).SingleOrDefaultAsync(e => e.Id == id);

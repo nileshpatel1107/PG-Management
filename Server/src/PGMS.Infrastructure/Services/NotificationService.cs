@@ -12,7 +12,9 @@ public class NotificationService(ApplicationDbContext db, IRentService rent)
 {
     public IQueryable<Notification> Inbox(User user) => db.Notifications.Where(n =>
         n.UserId == user.Id && n.PGId == user.PGId &&
-        (n.ExpenseId != null ? user.Role == Role.PGAdmin && db.Expenses.Any(e =>
+        (n.ReminderKey != null && n.ReminderKey.StartsWith("budget/") ?
+            user.Role == Role.PGAdmin && db.PGs.Any(p => p.Id == n.PGId && p.OwnerId == user.Id) :
+        n.ExpenseId != null ? user.Role == Role.PGAdmin && db.Expenses.Any(e =>
             e.Id == n.ExpenseId && e.PGId == n.PGId && e.PG.OwnerId == user.Id &&
             e.Payments.Sum(p => p.Amount) < e.Amount) :
         db.Tenants.Any(t => t.Id == n.TenantId && t.PGId == n.PGId && !t.PG.IsDeleted &&
