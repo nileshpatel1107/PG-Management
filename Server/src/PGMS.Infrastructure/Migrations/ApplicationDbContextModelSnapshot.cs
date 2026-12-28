@@ -22,6 +22,29 @@ namespace PGMS.Infrastructure.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("PGMS.Domain.Entities.AttendanceDay", b =>
+                {
+                    b.Property<Guid>("StaffMonthId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Day")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("MarkedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("StaffMonthId", "Day");
+
+                    b.ToTable("staff_attendance", (string)null);
+                });
+
             modelBuilder.Entity("PGMS.Domain.Entities.Bed", b =>
                 {
                     b.Property<Guid>("Id")
@@ -916,6 +939,79 @@ namespace PGMS.Infrastructure.Migrations
                     b.ToTable("rooms", (string)null);
                 });
 
+            modelBuilder.Entity("PGMS.Domain.Entities.StaffMonth", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Bonus")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal>("Deduction")
+                        .HasColumnType("numeric");
+
+                    b.Property<Guid?>("ExpenseId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal?>("FinalUnpaidDays")
+                        .HasColumnType("numeric");
+
+                    b.Property<string>("Method")
+                        .HasColumnType("text");
+
+                    b.Property<DateOnly>("Month")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Notes")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("PGId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("PaidBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly?>("PaidOn")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Reference")
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal?>("Salary")
+                        .HasColumnType("numeric");
+
+                    b.Property<Guid>("StaffId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("UnpaidRate")
+                        .HasColumnType("numeric");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExpenseId")
+                        .IsUnique();
+
+                    b.HasIndex("StaffId");
+
+                    b.HasIndex("PGId", "Reference")
+                        .IsUnique();
+
+                    b.HasIndex("PGId", "StaffId", "Month")
+                        .IsUnique();
+
+                    b.ToTable("staff_months", (string)null);
+                });
+
             modelBuilder.Entity("PGMS.Domain.Entities.Tenant", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1127,6 +1223,15 @@ namespace PGMS.Infrastructure.Migrations
                     b.ToTable("users", (string)null);
                 });
 
+            modelBuilder.Entity("PGMS.Domain.Entities.AttendanceDay", b =>
+                {
+                    b.HasOne("PGMS.Domain.Entities.StaffMonth", null)
+                        .WithMany("Days")
+                        .HasForeignKey("StaffMonthId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("PGMS.Domain.Entities.Bed", b =>
                 {
                     b.HasOne("PGMS.Domain.Entities.Room", "Room")
@@ -1294,6 +1399,26 @@ namespace PGMS.Infrastructure.Migrations
                     b.Navigation("PG");
                 });
 
+            modelBuilder.Entity("PGMS.Domain.Entities.StaffMonth", b =>
+                {
+                    b.HasOne("PGMS.Domain.Entities.Expense", null)
+                        .WithOne()
+                        .HasForeignKey("PGMS.Domain.Entities.StaffMonth", "ExpenseId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("PGMS.Domain.Entities.PG", null)
+                        .WithMany()
+                        .HasForeignKey("PGId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PGMS.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("StaffId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("PGMS.Domain.Entities.Tenant", b =>
                 {
                     b.HasOne("PGMS.Domain.Entities.Bed", "Bed")
@@ -1350,6 +1475,11 @@ namespace PGMS.Infrastructure.Migrations
             modelBuilder.Entity("PGMS.Domain.Entities.Room", b =>
                 {
                     b.Navigation("Beds");
+                });
+
+            modelBuilder.Entity("PGMS.Domain.Entities.StaffMonth", b =>
+                {
+                    b.Navigation("Days");
                 });
 
             modelBuilder.Entity("PGMS.Domain.Entities.Tenant", b =>

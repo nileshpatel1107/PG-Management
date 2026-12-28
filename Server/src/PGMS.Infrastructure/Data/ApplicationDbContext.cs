@@ -14,6 +14,7 @@ public class ApplicationDbContext : DbContext
         emailEnabled = bool.TryParse(config["Notifications:EmailEnabled"], out var on) && on;
     }
 
+    public DbSet<StaffMonth> StaffMonths => Set<StaffMonth>();
     public DbSet<MonthlyBudget> Budgets => Set<MonthlyBudget>();
     public DbSet<Expense> Expenses => Set<Expense>();
     public DbSet<ExpenseRule> ExpenseRules => Set<ExpenseRule>();
@@ -47,6 +48,17 @@ public class ApplicationDbContext : DbContext
         deposits.HasIndex(e => new { e.TenantId, e.RecordedAt });
         deposits.HasIndex(e => new { e.PGId, e.Reference }).IsUnique();
         deposits.HasIndex(e => e.TenantId).IsUnique().HasFilter("\"Kind\" = 'Checkout'");
+
+        var payroll = modelBuilder.Entity<StaffMonth>();
+        payroll.ToTable("staff_months");
+        payroll.HasIndex(m => new { m.PGId, m.StaffId, m.Month }).IsUnique();
+        payroll.HasIndex(m => new { m.PGId, m.Reference }).IsUnique();
+        payroll.Property(m => m.Revision).IsConcurrencyToken();
+        payroll.HasOne<PG>().WithMany().HasForeignKey(m => m.PGId).OnDelete(DeleteBehavior.Restrict);
+        payroll.HasOne<User>().WithMany().HasForeignKey(m => m.StaffId).OnDelete(DeleteBehavior.Restrict);
+        payroll.HasOne<Expense>().WithOne().HasForeignKey<StaffMonth>(m => m.ExpenseId).OnDelete(DeleteBehavior.Restrict);
+        payroll.HasMany(m => m.Days).WithOne().HasForeignKey(d => d.StaffMonthId);
+        modelBuilder.Entity<AttendanceDay>().ToTable("staff_attendance").HasKey(d => new { d.StaffMonthId, d.Day });
 
         var budget = modelBuilder.Entity<MonthlyBudget>();
         budget.ToTable("monthly_budgets").HasQueryFilter(b => !b.IsDeleted);
