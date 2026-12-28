@@ -1,6 +1,6 @@
 import Budgets from "./Budgets";
 import { useState, useCallback } from "react";
-import { Navigate } from "react-router";
+import { Navigate, useNavigate } from "react-router";
 import {
   PlusIcon,
   ArrowTrendingUpIcon,
@@ -54,6 +54,7 @@ const blank = {
   repeat: false,
 };
 export default function Finance() {
+  const navigate = useNavigate();
   const { user } = useAuthContext();
   const allowed = ["SuperAdmin", "PGAdmin"].includes(user?.role);
   const [month, setMonth] = useState(currentMonth);
@@ -472,7 +473,13 @@ export default function Finance() {
                       key={b.id}
                       disabled={busy}
                       className="hover:border-primary-400 dark:border-dark-500 grid w-full min-w-0 gap-3 rounded-xl border border-gray-200 p-4 text-left transition hover:shadow-sm sm:grid-cols-[2fr_1fr_1fr] sm:items-center"
-                      onClick={() => open(b)}
+                      onClick={() =>
+                        b.payrollMonth
+                          ? navigate(
+                              "/payroll?month=" + b.payrollMonth.slice(0, 7),
+                            )
+                          : open(b)
+                      }
                     >
                       <div className="min-w-0 break-words">
                         <strong className={heading}>{b.title}</strong>
@@ -510,7 +517,7 @@ export default function Finance() {
                         <strong>{money(b.amount)}</strong>
                         <p className={muted}>{money(balance(b))} left</p>
                         <span className="text-primary-500">
-                          View &amp; edit
+                          {b.payrollMonth ? "View payroll" : "View & edit"}
                         </span>
                       </div>
                     </button>

@@ -8,6 +8,7 @@ export function useMenu() {
   const role = user?.role;
   return useMemo(() => {
     const groups = [...navigation, settings].filter(({ id }) => {
+      if (id === "payroll") return ["Staff", "PGAdmin", "SuperAdmin"].includes(role);
       if (id === "finance" || id === "reports" || id === "users" || id === "property-management")
         return role === "SuperAdmin" || role === "PGAdmin";
       if (id === "settlements" || id === "rent" || id === "recycle-bin") return ["SuperAdmin", "PGAdmin", "Tenant"].includes(role);

@@ -61,6 +61,10 @@ const protectedRoutes = {
           lazy: async () => ({ Component: (await import("app/pages/settlements")).default }),
         },
         {
+          path: "payroll",
+          lazy: async () => ({ Component: (await import("app/pages/payroll")).default }),
+        },
+        {
           path: "finance",
           lazy: async () => ({ Component: (await import("app/pages/finance")).default }),
         },

@@ -167,6 +167,7 @@ export default function UserFormModal({
         isActive: data.isActive,
       };
 
+      if (!isEdit && roleValue === 3) userData.fullName = data.fullName?.trim() || null;
       if (roleValue === 2) {
         if (!data.pgId) {
           throw new Error("Please select a PG for the PGAdmin");
@@ -326,6 +327,9 @@ export default function UserFormModal({
                 onSubmit={handleSubmit(handleFormSubmit)}
                 className="mt-6 space-y-4"
               >
+                {!isEdit && Number(selectedRole) === 3 && (
+                  <Input label="Staff name" placeholder="Name for payslips" maxLength={100} {...register("fullName")} disabled={loading} />
+                )}
                 <Input
                   label="Email"
                   type="email"

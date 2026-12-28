@@ -122,7 +122,7 @@ async function pdf(report) {
   printer.addVirtualFileSystem(fonts);
   const content = [
     {
-      text: "PGMS     /     MONTHLY REPORT",
+      text: "PGMS     /     " + (report.title || "MONTHLY REPORT"),
       color: "#4f46e5",
       bold: true,
       characterSpacing: 1.2,
