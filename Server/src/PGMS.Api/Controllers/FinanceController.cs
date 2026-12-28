@@ -42,7 +42,7 @@ public class FinanceController(ApplicationDbContext db) : ControllerBase
             e.Payments.Any(p => p.PaidOn >= start && p.PaidOn < end))
             .OrderBy(e => e.Due).Select(e => new {
                 e.Id, e.Revision, e.PGId, e.Title, e.Category, e.Vendor, e.Amount, e.Due, e.Capital, e.Notes,
-                e.RuleId, hasInvoice = e.Invoice != null,
+                e.RuleId, payrollMonth = db.StaffMonths.Where(m => m.ExpenseId == e.Id).Select(m => (DateOnly?)m.Month).FirstOrDefault(), hasInvoice = e.Invoice != null,
                 payments = e.Payments.OrderBy(p => p.PaidOn).Select(p => new { p.Amount, p.Method, p.PaidOn })
             }).ToListAsync();
         var budgets = await BudgetTracker.Read(db, period, ids, bills.SelectMany(b =>
@@ -144,6 +144,7 @@ public class FinanceController(ApplicationDbContext db) : ControllerBase
         {
             var found = await Accessible.Include(e => e.Payments).SingleOrDefaultAsync(e => e.Id == id && e.PGId == input.PGId);
             if (found == null) return NotFound();
+            if (await db.StaffMonths.AnyAsync(m => m.ExpenseId == found.Id)) return Conflict(new { message = "Paid salaries are locked." });
             if (found.Revision != input.Revision) return Stale();
             bill = found;
             bill.Payments.Clear();
@@ -175,6 +176,7 @@ public class FinanceController(ApplicationDbContext db) : ControllerBase
     {
         var bill = await Accessible.SingleOrDefaultAsync(e => e.Id == id);
         if (bill == null) return NotFound();
+        if (await db.StaffMonths.AnyAsync(m => m.ExpenseId == bill.Id)) return Conflict(new { message = "Paid salaries are locked." });
         if (bill.Revision != revision) return Stale();
         bill.IsDeleted = true;
         bill.Revision = Guid.NewGuid();
