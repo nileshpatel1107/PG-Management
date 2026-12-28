@@ -154,7 +154,7 @@ function Inbox() {
                   return (
                     <Link
                       key={n.id}
-                      to={n.kind === "expense" ? "/finance" : rent ? "/rent" : "/complaints/my"}
+                      to={["expense", "budget"].includes(n.kind) ? "/finance" : rent ? "/rent" : "/complaints/my"}
                       onClick={() => {
                         if (!n.isRead) mark([n.id]);
                         close();

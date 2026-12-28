@@ -91,6 +91,27 @@ export function summarize(data, pgId) {
         ["Month", ...header],
         trend.map((x) => [x.month, ...values(x)]),
       ],
+      [
+        "Monthly budgets",
+        [
+          "Property",
+          "Category",
+          "Limit (INR)",
+          "Paid (INR)",
+          "Left (INR)",
+          "Warn at",
+          "Status",
+        ],
+        (data.budgets || []).map((b) => [
+          name(b),
+          b.category || "All spending",
+          b.amount,
+          b.spent,
+          (cents(b.amount) - cents(b.spent)) / 100,
+          b.warningPercent + "%",
+          b.status,
+        ]),
+      ],
       ["Expense categories", ["Category", "Paid (INR)"], categories],
       [
         "Bills",

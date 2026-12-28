@@ -1,3 +1,4 @@
+import Budgets from "./Budgets";
 import { useState, useCallback } from "react";
 import { Navigate } from "react-router";
 import {
@@ -304,6 +305,7 @@ export default function Finance() {
                 </Card>
               ))}
             </div>
+            <Budgets report={r} types={types} reload={reload} />
             <div className="grid gap-4 lg:grid-cols-5">
               <Card className="min-w-0 p-5 lg:col-span-3">
                 <div className={row}>
@@ -619,7 +621,13 @@ export default function Finance() {
                         {input("vendor", "Vendor", { maxLength: 100 })}
                       </div>
                       <datalist id="categories">
-                        {[...new Set([...types, ...r.categories])].map((x) => (
+                        {[
+                          ...new Set([
+                            ...types,
+                            ...r.categories,
+                            ...r.budgets.map((b) => b.category).filter(Boolean),
+                          ]),
+                        ].map((x) => (
                           <option key={x}>{x}</option>
                         ))}
                       </datalist>
