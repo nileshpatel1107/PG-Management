@@ -123,6 +123,11 @@ async function run() {
       .first()
       .waitFor();
     await check("Edit and settle");
+    await click("Add budget");
+    await fill("Monthly limit (INR)", "1000");
+    await click("Save budget");
+    await p.getByText("Over budget", { exact: true }).waitFor();
+    await check("Over budget warning");
     for (const [name, ext] of [
       ["Download PDF", "pdf"],
       ["Excel", "xlsx"],
@@ -141,6 +146,10 @@ async function run() {
           book.getWorksheet("Property summary").getCell("C5").value,
           1200,
         );
+        assert.equal(
+          book.getWorksheet("Monthly budgets").getCell("E5").value,
+          -200,
+        );
         assert.equal(book.getWorksheet("Payments").rowCount, 6);
       } else
         assert.equal(
@@ -151,12 +160,26 @@ async function run() {
     }
     await p.setViewportSize({ width: 375, height: 812 });
     await check("Mobile finance");
+    await p
+      .getByRole("button", { name: /Edit budget for all spending/ })
+      .click();
+    await fill("Monthly limit (INR)", "1500");
+    await check("Mobile budget form");
+    await click("Save budget");
+    await p.getByText("Near limit", { exact: true }).waitFor();
     await p.getByText("Power " + tag, { exact: true }).click();
     await check("Mobile form");
     await click("Archive");
     await click("Move to Recycle Bin");
     await p.getByText("No matching expenses.", { exact: false }).waitFor();
     await check("Mobile archive");
+    await p.getByText("On track", { exact: true }).waitFor();
+    await p
+      .getByRole("button", { name: /Edit budget for all spending/ })
+      .click();
+    await click("Remove");
+    await click("Confirm removal");
+    await p.getByText(/Set a spending limit/).waitFor();
     assert.deepEqual(errors, []);
   } catch (e) {
     console.log(errors, (await p.locator("body").innerText()).slice(-600));
