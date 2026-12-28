@@ -14,6 +14,7 @@ public class ApplicationDbContext : DbContext
         emailEnabled = bool.TryParse(config["Notifications:EmailEnabled"], out var on) && on;
     }
 
+    public DbSet<MonthlyBudget> Budgets => Set<MonthlyBudget>();
     public DbSet<Expense> Expenses => Set<Expense>();
     public DbSet<ExpenseRule> ExpenseRules => Set<ExpenseRule>();
     public DbSet<RentDestination> RentDestinations => Set<RentDestination>();
@@ -46,6 +47,13 @@ public class ApplicationDbContext : DbContext
         deposits.HasIndex(e => new { e.TenantId, e.RecordedAt });
         deposits.HasIndex(e => new { e.PGId, e.Reference }).IsUnique();
         deposits.HasIndex(e => e.TenantId).IsUnique().HasFilter("\"Kind\" = 'Checkout'");
+
+        var budget = modelBuilder.Entity<MonthlyBudget>();
+        budget.ToTable("monthly_budgets").HasQueryFilter(b => !b.IsDeleted);
+        budget.HasOne<PG>().WithMany().HasForeignKey(b => b.PGId).OnDelete(DeleteBehavior.Restrict);
+        budget.Property(b => b.Amount).HasPrecision(14, 2);
+        budget.Property(b => b.Revision).IsConcurrencyToken();
+        budget.HasIndex(b => new { b.PGId, b.Month, b.CategoryKey }).IsUnique().HasFilter("NOT \"IsDeleted\"");
 
         var expense = modelBuilder.Entity<Expense>();
         expense.ToTable("expenses").HasQueryFilter(e => !e.IsDeleted);

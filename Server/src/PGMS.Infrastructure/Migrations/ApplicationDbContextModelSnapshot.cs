@@ -330,6 +330,55 @@ namespace PGMS.Infrastructure.Migrations
                     b.ToTable("expense_rules", (string)null);
                 });
 
+            modelBuilder.Entity("PGMS.Domain.Entities.MonthlyBudget", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("CategoryKey")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateOnly>("Month")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("PGId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("WarningPercent")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PGId", "Month", "CategoryKey")
+                        .IsUnique()
+                        .HasFilter("NOT \"IsDeleted\"");
+
+                    b.ToTable("monthly_budgets", (string)null);
+                });
+
             modelBuilder.Entity("PGMS.Domain.Entities.Notification", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1142,6 +1191,15 @@ namespace PGMS.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("PGMS.Domain.Entities.ExpenseRule", b =>
+                {
+                    b.HasOne("PGMS.Domain.Entities.PG", null)
+                        .WithMany()
+                        .HasForeignKey("PGId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("PGMS.Domain.Entities.MonthlyBudget", b =>
                 {
                     b.HasOne("PGMS.Domain.Entities.PG", null)
                         .WithMany()
