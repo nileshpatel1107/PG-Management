@@ -8,6 +8,7 @@ import {
 import SimpleBar from "simplebar-react";
 
 // Local Imports
+import { GuideLinks } from "app/navigation/GuideLinks";
 import { useMenu, matchesGroup } from "app/navigation/useMenu";
 import { Group } from "./Group";
 import { Accordion } from "components/ui";
@@ -50,6 +51,9 @@ export function Menu() {
           <Group key={nav.id} data={nav} />
         ))}
       </Accordion>
+      <div className="mx-3 mt-4">
+        <GuideLinks />
+      </div>
     </SimpleBar>
   );
 }

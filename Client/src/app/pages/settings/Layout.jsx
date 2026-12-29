@@ -1,3 +1,4 @@
+import { GuideLinks } from "app/navigation/GuideLinks";
 import { NavLink, Outlet } from "react-router";
 import { Page } from "components/shared/Page";
 import { Card } from "components/ui";
@@ -8,7 +9,7 @@ export default function Settings() {
       <div className="transition-content w-full px-(--margin-x) py-6">
         <div className="mx-auto max-w-5xl">
           <h2 className="text-xl font-semibold text-gray-800 dark:text-dark-50">Settings</h2>
-          <nav aria-label="Settings" className="my-5 flex gap-2">
+          <nav aria-label="Settings" className="my-5 flex flex-wrap items-center gap-2">
             {["General", "Appearance"].map((label) => (
               <NavLink
                 key={label}
@@ -22,6 +23,9 @@ export default function Settings() {
                 {label}
               </NavLink>
             ))}
+            <div className="w-full sm:ms-auto sm:w-auto">
+              <GuideLinks />
+            </div>
           </nav>
           <Card className="p-4 sm:p-6">
             <Outlet />

@@ -1,9 +1,11 @@
 // Import Dependencies
+import { BookOpenIcon } from "@heroicons/react/24/outline";
 import PropTypes from "prop-types";
 import { Link } from "react-router";
 import clsx from "clsx";
 
 // Local Imports
+import { useGuide } from "app/navigation/useGuide";
 import Logo from "assets/appLogo.svg?react";
 import { Menu } from "./Menu";
 import { Item } from "./Menu/Item";
@@ -14,6 +16,7 @@ import { settings } from "app/navigation/settings";
 // ----------------------------------------------------------------------
 
 export function MainPanel({ nav, setActiveSegment, activeSegment }) {
+  const guide = useGuide();
   const { cardSkin } = useThemeContext();
   return (
     <div className="main-panel">
@@ -46,6 +49,19 @@ export function MainPanel({ nav, setActiveSegment, activeSegment }) {
             isActive={activeSegment === settings.path}
             Icon={settings.Icon}
           />
+          {guide && (
+            <a
+              href={guide.href}
+              aria-label={guide.openLabel}
+              target="_blank"
+              rel="noopener noreferrer"
+              title={guide.label}
+              className="flex size-11 shrink-0 flex-col items-center justify-center rounded-lg text-gray-500 hover:bg-primary-500/10 hover:text-primary-600 dark:text-dark-200 dark:hover:text-primary-300"
+            >
+              <BookOpenIcon className="size-6" />
+              <span className="text-[10px] font-medium">Guide</span>
+            </a>
+          )}
           <Profile />
         </div>
       </div>
